@@ -1,0 +1,4650 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neo Otakus - La Communauté Anime Ultime</title>
+    <meta name="description" content="Neo Otakus - Plateforme communautaire anime avec animations 3D, vidéos et réseau social pour fans d'anime">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Noto+Sans+JP:wght@300;400;700&family=Rajdhani:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+         :root {
+            --neon-pink: #ff2d95;
+            --neon-blue: #00d4ff;
+            --neon-purple: #b300ff;
+            --neon-green: #00ff88;
+            --neon-yellow: #ffe600;
+            --bg-dark: #0a0a1a;
+            --bg-card: rgba(15, 15, 40, 0.85);
+            --text-primary: #fff;
+            --text-secondary: rgba(255, 255, 255, 0.7);
+            --border-glow: rgba(0, 212, 255, 0.3);
+        }
+        
+        html {
+            scroll-behavior: smooth;
+        }
+        
+        body {
+            font-family: 'Rajdhani', 'Noto Sans JP', sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+        
+         ::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+         ::-webkit-scrollbar-track {
+            background: #0a0a1a;
+        }
+        
+         ::-webkit-scrollbar-thumb {
+            background: var(--neon-blue);
+            border-radius: 4px;
+        }
+        
+         ::-webkit-scrollbar-thumb:hover {
+            background: var(--neon-pink);
+        }
+        
+        #three-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 0;
+            pointer-events: none;
+        }
+        
+        .particle-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+            background: radial-gradient(ellipse at center, transparent 40%, rgba(10, 10, 26, 0.8) 100%);
+        }
+        /* NAVBAR */
+        
+        .navbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            padding: 0.8rem 2rem;
+            background: rgba(10, 10, 26, 0.85);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border-glow);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            animation: slideDown 0.5s ease;
+        }
+        
+        @keyframes slideDown {
+            from {
+                transform: translateY(-100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+        
+        .nav-logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.4rem;
+            font-weight: 900;
+            text-decoration: none;
+            background: linear-gradient(135deg, var(--neon-pink), var(--neon-blue), var(--neon-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: gradientShift 3s ease infinite;
+            background-size: 300% 300%;
+        }
+        
+        .nav-logo i {
+            font-size: 1.8rem;
+            -webkit-text-fill-color: initial;
+            color: var(--neon-pink);
+            filter: drop-shadow(0 0 10px var(--neon-pink));
+        }
+        
+        .nav-links {
+            display: flex;
+            gap: 1.5rem;
+            align-items: center;
+        }
+        
+        .nav-links a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            position: relative;
+            transition: all 0.3s;
+            padding: 0.3rem 0;
+            cursor: pointer;
+        }
+        
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: linear-gradient(90deg, var(--neon-pink), var(--neon-blue));
+            transition: width 0.3s;
+        }
+        
+        .nav-links a:hover {
+            color: var(--text-primary);
+        }
+        
+        .nav-links a:hover::after {
+            width: 100%;
+        }
+        
+        .nav-actions {
+            display: flex;
+            gap: 0.8rem;
+            align-items: center;
+        }
+        /* USER MENU */
+        
+        .user-menu {
+            position: relative;
+            cursor: pointer;
+            display: none;
+        }
+        
+        .user-menu.show {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .user-avatar-small {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: 2px solid var(--neon-blue);
+            object-fit: cover;
+        }
+        
+        .user-dropdown {
+            position: absolute;
+            top: 100%;
+            right: 0;
+            margin-top: 10px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-glow);
+            border-radius: 12px;
+            padding: 0.5rem;
+            min-width: 200px;
+            backdrop-filter: blur(20px);
+            display: none;
+            z-index: 1001;
+        }
+        
+        .user-dropdown.show {
+            display: block;
+        }
+        
+        .user-dropdown a {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 0.7rem 1rem;
+            color: var(--text-secondary);
+            text-decoration: none;
+            border-radius: 8px;
+            transition: all 0.3s;
+            font-size: 0.95rem;
+        }
+        
+        .user-dropdown a:hover {
+            background: rgba(0, 212, 255, 0.1);
+            color: var(--neon-blue);
+        }
+        
+        .user-dropdown .divider {
+            height: 1px;
+            background: rgba(255, 255, 255, 0.1);
+            margin: 0.3rem 0;
+        }
+        
+        .btn-neon {
+            padding: 0.5rem 1.2rem;
+            border: 2px solid var(--neon-blue);
+            background: transparent;
+            color: var(--neon-blue);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .btn-neon::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(0, 212, 255, 0.2), transparent);
+            transition: left 0.5s;
+        }
+        
+        .btn-neon:hover::before {
+            left: 100%;
+        }
+        
+        .btn-neon:hover {
+            background: var(--neon-blue);
+            color: var(--bg-dark);
+            box-shadow: 0 0 20px var(--neon-blue);
+        }
+        
+        .btn-neon-pink {
+            border-color: var(--neon-pink);
+            color: var(--neon-pink);
+        }
+        
+        .btn-neon-pink:hover {
+            background: var(--neon-pink);
+            color: #fff;
+            box-shadow: 0 0 20px var(--neon-pink);
+        }
+        
+        .btn-neon-purple {
+            border-color: var(--neon-purple);
+            color: var(--neon-purple);
+        }
+        
+        .btn-neon-purple:hover {
+            background: var(--neon-purple);
+            color: #fff;
+            box-shadow: 0 0 20px var(--neon-purple);
+        }
+        /* HERO */
+        
+        .hero {
+            position: relative;
+            z-index: 2;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 6rem 2rem 4rem;
+        }
+        
+        .hero-content {
+            max-width: 900px;
+        }
+        
+        .hero-badge {
+            display: inline-block;
+            padding: 0.5rem 1.5rem;
+            border: 1px solid var(--neon-purple);
+            border-radius: 50px;
+            font-size: 0.9rem;
+            color: var(--neon-purple);
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            margin-bottom: 2rem;
+            animation: pulseGlow 2s ease-in-out infinite;
+        }
+        
+        @keyframes pulseGlow {
+            0%,
+            100% {
+                box-shadow: 0 0 10px var(--neon-purple);
+            }
+            50% {
+                box-shadow: 0 0 30px var(--neon-purple), 0 0 60px var(--neon-purple);
+            }
+        }
+        
+        .hero h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 4rem;
+            font-weight: 900;
+            line-height: 1.1;
+            margin-bottom: 1.5rem;
+            background: linear-gradient(135deg, var(--neon-pink), var(--neon-yellow), var(--neon-blue), var(--neon-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            background-size: 400% 400%;
+            animation: gradientMove 6s ease infinite;
+        }
+        
+        @keyframes gradientMove {
+            0%,
+            100% {
+                background-position: 0% 50%;
+            }
+            50% {
+                background-position: 100% 50%;
+            }
+        }
+        
+        .hero p {
+            font-size: 1.3rem;
+            color: var(--text-secondary);
+            margin-bottom: 2.5rem;
+            line-height: 1.8;
+        }
+        
+        .hero-actions {
+            display: flex;
+            gap: 1.5rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        
+        .btn-hero {
+            padding: 1rem 2.2rem;
+            font-size: 1rem;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.4s;
+        }
+        
+        .btn-hero-primary {
+            background: linear-gradient(135deg, var(--neon-pink), var(--neon-purple));
+            color: white;
+            box-shadow: 0 0 30px rgba(255, 45, 149, 0.3);
+        }
+        
+        .btn-hero-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 0 50px rgba(255, 45, 149, 0.5);
+        }
+        
+        .btn-hero-secondary {
+            background: transparent;
+            color: var(--neon-blue);
+            border: 2px solid var(--neon-blue);
+        }
+        
+        .btn-hero-secondary:hover {
+            background: var(--neon-blue);
+            color: var(--bg-dark);
+            box-shadow: 0 0 30px var(--neon-blue);
+            transform: translateY(-3px);
+        }
+        
+        .scroll-indicator {
+            position: absolute;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%);
+            animation: bounce 2s ease-in-out infinite;
+            color: var(--neon-blue);
+            font-size: 2rem;
+            cursor: pointer;
+        }
+        
+        @keyframes bounce {
+            0%,
+            100% {
+                transform: translateX(-50%) translateY(0);
+            }
+            50% {
+                transform: translateX(-50%) translateY(-15px);
+            }
+        }
+        /* MAIN */
+        
+        .main-content {
+            position: relative;
+            z-index: 2;
+            padding: 2rem;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        /* SECTION TABS */
+        
+        .section-tabs {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            margin-bottom: 2rem;
+            justify-content: center;
+        }
+        
+        .section-tab {
+            padding: 0.7rem 1.5rem;
+            border: 1px solid var(--border-glow);
+            background: var(--bg-card);
+            color: var(--text-secondary);
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.95rem;
+            transition: all 0.3s;
+            backdrop-filter: blur(10px);
+            font-family: 'Rajdhani', sans-serif;
+        }
+        
+        .section-tab:hover,
+        .section-tab.active {
+            border-color: var(--neon-blue);
+            color: var(--neon-blue);
+            box-shadow: 0 0 15px rgba(0, 212, 255, 0.3);
+            transform: translateY(-2px);
+        }
+        /* CATEGORIES */
+        
+        .categories {
+            display: flex;
+            gap: 0.8rem;
+            flex-wrap: wrap;
+            margin-bottom: 1.5rem;
+            justify-content: center;
+        }
+        
+        .category-btn {
+            padding: 0.5rem 1.2rem;
+            border: 1px solid var(--border-glow);
+            background: var(--bg-card);
+            color: var(--text-secondary);
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: all 0.3s;
+            backdrop-filter: blur(10px);
+            font-family: 'Rajdhani', sans-serif;
+        }
+        
+        .category-btn:hover,
+        .category-btn.active {
+            border-color: var(--neon-blue);
+            color: var(--neon-blue);
+            box-shadow: 0 0 15px rgba(0, 212, 255, 0.3);
+            transform: translateY(-2px);
+        }
+        /* SECTIONS */
+        
+        .section {
+            display: none;
+        }
+        
+        .section.show {
+            display: block;
+        }
+        /* CREATE POST */
+        
+        .create-post-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-glow);
+            border-radius: 16px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s;
+        }
+        
+        .create-post-card:hover {
+            border-color: var(--neon-blue);
+            box-shadow: 0 0 30px rgba(0, 212, 255, 0.1);
+        }
+        
+        .create-post-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        
+        .create-post-avatar {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            border: 2px solid var(--neon-blue);
+            background: linear-gradient(135deg, var(--neon-purple), var(--neon-blue));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            flex-shrink: 0;
+            overflow: hidden;
+        }
+        
+        .create-post-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .create-post-input {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 0.8rem 1.2rem;
+            color: var(--text-primary);
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.3s;
+        }
+        
+        .create-post-input:focus {
+            border-color: var(--neon-blue);
+            box-shadow: 0 0 15px rgba(0, 212, 255, 0.2);
+        }
+        
+        .create-post-options {
+            display: flex;
+            gap: 0.8rem;
+            flex-wrap: wrap;
+            margin-top: 0.8rem;
+        }
+        
+        .create-post-option {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.4rem 0.8rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            color: var(--text-secondary);
+            border: none;
+            background: rgba(255, 255, 255, 0.05);
+            font-family: 'Rajdhani', sans-serif;
+            font-weight: 600;
+            font-size: 0.85rem;
+        }
+        
+        .create-post-option:hover {
+            background: rgba(0, 212, 255, 0.1);
+            color: var(--neon-blue);
+        }
+        
+        .btn-submit {
+            padding: 0.6rem 1.8rem;
+            background: linear-gradient(135deg, var(--neon-blue), var(--neon-purple));
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 25px rgba(0, 212, 255, 0.4);
+        }
+        /* POSTS */
+        
+        .posts-container {
+            display: grid;
+            gap: 1.5rem;
+        }
+        
+        .post-card {
+            background: var(--bg-card);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 1.5rem;
+            backdrop-filter: blur(10px);
+            transition: all 0.4s;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .post-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, var(--neon-pink), var(--neon-blue), var(--neon-purple));
+            opacity: 0;
+            transition: opacity 0.4s;
+        }
+        
+        .post-card:hover::before {
+            opacity: 1;
+        }
+        
+        .post-card:hover {
+            border-color: var(--border-glow);
+            transform: translateY(-4px);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+        
+        .post-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 0.8rem;
+        }
+        
+        .post-avatar {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            border: 2px solid var(--neon-blue);
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+        
+        .post-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .post-author-info {
+            flex: 1;
+        }
+        
+        .post-author {
+            font-weight: 700;
+            color: var(--text-primary);
+            cursor: pointer;
+        }
+        
+        .post-author:hover {
+            color: var(--neon-blue);
+        }
+        
+        .post-date {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+        
+        .post-tags {
+            display: flex;
+            gap: 0.4rem;
+            flex-wrap: wrap;
+            margin-bottom: 0.6rem;
+        }
+        
+        .post-tag {
+            padding: 0.15rem 0.6rem;
+            border-radius: 50px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            background: rgba(0, 212, 255, 0.1);
+            color: var(--neon-blue);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+        }
+        
+        .post-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            color: var(--text-primary);
+        }
+        
+        .post-content {
+            color: var(--text-secondary);
+            line-height: 1.7;
+            margin-bottom: 0.8rem;
+            font-size: 0.95rem;
+        }
+        
+        .post-video-container {
+            width: 100%;
+            border-radius: 12px;
+            overflow: hidden;
+            margin-bottom: 0.8rem;
+            position: relative;
+            background: #000;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .post-video-container video {
+            width: 100%;
+            max-height: 400px;
+            object-fit: contain;
+            display: block;
+        }
+        
+        .post-actions {
+            display: flex;
+            gap: 1.5rem;
+            padding-top: 0.8rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        
+        .post-action {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.3s;
+            border: none;
+            background: none;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+        
+        .post-action:hover {
+            color: var(--neon-blue);
+        }
+        
+        .post-action.liked {
+            color: var(--neon-pink);
+        }
+        
+        .post-action i {
+            font-size: 1.2rem;
+        }
+        /* COMMENTS */
+        
+        .comments-section {
+            margin-top: 0.8rem;
+            padding-top: 0.8rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            display: none;
+        }
+        
+        .comments-section.show {
+            display: block;
+        }
+        
+        .comment {
+            display: flex;
+            gap: 0.8rem;
+            padding: 0.6rem 0;
+        }
+        
+        .comment-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--neon-purple), var(--neon-blue));
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            overflow: hidden;
+        }
+        
+        .comment-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .comment-content {
+            flex: 1;
+        }
+        
+        .comment-author {
+            font-weight: 700;
+            font-size: 0.85rem;
+            color: var(--neon-blue);
+        }
+        
+        .comment-text {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+        
+        .comment-input {
+            display: flex;
+            gap: 0.8rem;
+            margin-top: 0.8rem;
+        }
+        
+        .comment-input input {
+            flex: 1;
+            padding: 0.6rem 1rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-family: 'Rajdhani', sans-serif;
+            outline: none;
+        }
+        
+        .comment-input input:focus {
+            border-color: var(--neon-blue);
+        }
+        
+        .comment-input button {
+            padding: 0.6rem 1rem;
+            background: var(--neon-blue);
+            border: none;
+            border-radius: 8px;
+            color: var(--bg-dark);
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .comment-input button:hover {
+            box-shadow: 0 0 15px var(--neon-blue);
+        }
+        /* MODAL */
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 2000;
+            background: rgba(0, 0, 0, 0.9);
+            backdrop-filter: blur(10px);
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal.show {
+            display: flex;
+        }
+        
+        .modal-content {
+            width: 90%;
+            max-width: 500px;
+            background: var(--bg-card);
+            border-radius: 20px;
+            padding: 2rem;
+            border: 1px solid var(--border-glow);
+            animation: modalIn 0.3s ease;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        
+        @keyframes modalIn {
+            from {
+                transform: scale(0.8) translateY(20px);
+                opacity: 0;
+            }
+            to {
+                transform: scale(1) translateY(0);
+                opacity: 1;
+            }
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+        
+        .modal-header h2 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.2rem;
+        }
+        
+        .modal-close {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 2rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .modal-close:hover {
+            color: var(--neon-pink);
+            transform: rotate(90deg);
+        }
+        
+        .form-group {
+            margin-bottom: 1rem;
+        }
+        
+        .form-group label {
+            display: block;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 0.4rem;
+        }
+        
+        .form-input {
+            width: 100%;
+            padding: 0.8rem 1rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.3s;
+        }
+        
+        .form-input:focus {
+            border-color: var(--neon-blue);
+            box-shadow: 0 0 10px rgba(0, 212, 255, 0.2);
+        }
+        
+        .form-submit {
+            width: 100%;
+            padding: 0.8rem;
+            background: linear-gradient(135deg, var(--neon-blue), var(--neon-purple));
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 0.5rem;
+        }
+        
+        .form-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 25px rgba(0, 212, 255, 0.4);
+        }
+        
+        .form-toggle {
+            text-align: center;
+            margin-top: 1rem;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+        
+        .form-toggle a {
+            color: var(--neon-blue);
+            cursor: pointer;
+            text-decoration: underline;
+        }
+        
+        .form-error {
+            color: var(--neon-pink);
+            font-size: 0.85rem;
+            margin-top: 0.3rem;
+            display: none;
+        }
+        
+        .form-error.show {
+            display: block;
+        }
+        
+        .form-success {
+            color: var(--neon-green);
+            font-size: 0.85rem;
+            margin-top: 0.3rem;
+            display: none;
+        }
+        
+        .form-success.show {
+            display: block;
+        }
+        /* VIDEO MODAL */
+        
+        .video-upload-area {
+            width: 100%;
+            min-height: 200px;
+            border: 2px dashed var(--border-glow);
+            border-radius: 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: rgba(255, 255, 255, 0.02);
+            margin-bottom: 1rem;
+        }
+        
+        .video-upload-area:hover {
+            border-color: var(--neon-blue);
+            background: rgba(0, 212, 255, 0.05);
+        }
+        
+        .video-upload-area i {
+            font-size: 3rem;
+            color: var(--neon-pink);
+            margin-bottom: 0.8rem;
+        }
+        
+        .video-upload-area p {
+            color: var(--text-secondary);
+            font-size: 1rem;
+        }
+        
+        .video-upload-area small {
+            color: var(--text-secondary);
+            opacity: 0.6;
+        }
+        /* STATS BAR */
+        
+        .stats-bar {
+            display: flex;
+            gap: 1.5rem;
+            justify-content: center;
+            padding: 1.5rem 0;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+        }
+        
+        .stat-item {
+            text-align: center;
+            padding: 0.8rem 1.5rem;
+            background: var(--bg-card);
+            border-radius: 12px;
+            border: 1px solid var(--border-glow);
+            min-width: 130px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .stat-number {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.6rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, var(--neon-pink), var(--neon-blue));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        /* SHOP */
+        
+        .shop-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 1.5rem;
+        }
+        
+        .shop-card {
+            background: var(--bg-card);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            overflow: hidden;
+            transition: all 0.4s;
+        }
+        
+        .shop-card:hover {
+            border-color: var(--border-glow);
+            transform: translateY(-4px);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+        
+        .shop-card img {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+        }
+        
+        .shop-card-body {
+            padding: 1rem;
+        }
+        
+        .shop-card-body h3 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1rem;
+            margin-bottom: 0.3rem;
+        }
+        
+        .shop-card-body p {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .shop-price {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--neon-green);
+        }
+        
+        .shop-btn {
+            width: 100%;
+            padding: 0.6rem;
+            background: linear-gradient(135deg, var(--neon-pink), var(--neon-purple));
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 0.9rem;
+        }
+        
+        .shop-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 20px rgba(255, 45, 149, 0.4);
+        }
+        
+        .shop-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        /* MUSIC */
+        
+        .music-player {
+            background: var(--bg-card);
+            border: 1px solid var(--border-glow);
+            border-radius: 16px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .music-player-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        
+        .music-player-header img {
+            width: 60px;
+            height: 60px;
+            border-radius: 12px;
+            object-fit: cover;
+        }
+        
+        .music-player-info h3 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.1rem;
+        }
+        
+        .music-player-info p {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+        }
+        
+        .music-controls {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            justify-content: center;
+            margin-top: 0.8rem;
+        }
+        
+        .music-controls button {
+            background: none;
+            border: none;
+            color: var(--text-primary);
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .music-controls button:hover {
+            background: rgba(0, 212, 255, 0.1);
+            color: var(--neon-blue);
+        }
+        
+        .music-controls .play-btn {
+            background: var(--neon-blue);
+            color: var(--bg-dark);
+            font-size: 1.2rem;
+        }
+        
+        .music-controls .play-btn:hover {
+            box-shadow: 0 0 20px var(--neon-blue);
+        }
+        
+        .music-progress {
+            width: 100%;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 2px;
+            margin-top: 0.8rem;
+            cursor: pointer;
+            position: relative;
+        }
+        
+        .music-progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--neon-pink), var(--neon-blue));
+            border-radius: 2px;
+            width: 0%;
+            transition: width 0.3s;
+        }
+        
+        .music-playlist {
+            display: grid;
+            gap: 0.8rem;
+        }
+        
+        .music-track {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 0.8rem;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: rgba(255, 255, 255, 0.02);
+        }
+        
+        .music-track:hover,
+        .music-track.active {
+            background: rgba(0, 212, 255, 0.1);
+        }
+        
+        .music-track img {
+            width: 45px;
+            height: 45px;
+            border-radius: 8px;
+            object-fit: cover;
+        }
+        
+        .music-track-info {
+            flex: 1;
+        }
+        
+        .music-track-info h4 {
+            font-size: 0.95rem;
+        }
+        
+        .music-track-info p {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+        
+        .music-track-duration {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+        }
+        /* GAMES */
+        
+        .game-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-glow);
+            border-radius: 16px;
+            padding: 2rem;
+            text-align: center;
+            transition: all 0.4s;
+        }
+        
+        .game-card:hover {
+            border-color: var(--neon-blue);
+            transform: translateY(-4px);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+        
+        .game-card i {
+            font-size: 3rem;
+            color: var(--neon-pink);
+            margin-bottom: 1rem;
+        }
+        
+        .game-card h3 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.1rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .game-card p {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+        }
+        
+        .leaderboard {
+            background: var(--bg-card);
+            border: 1px solid var(--border-glow);
+            border-radius: 16px;
+            padding: 1.5rem;
+            margin-top: 1.5rem;
+        }
+        
+        .leaderboard h3 {
+            font-family: 'Orbitron', sans-serif;
+            margin-bottom: 1rem;
+        }
+        
+        .leaderboard-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 0.6rem 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        
+        .leaderboard-item:last-child {
+            border-bottom: none;
+        }
+        
+        .leaderboard-rank {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.2rem;
+            font-weight: 900;
+            width: 30px;
+            text-align: center;
+            color: var(--neon-yellow);
+        }
+        
+        .leaderboard-item img {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+        }
+        
+        .leaderboard-info {
+            flex: 1;
+        }
+        
+        .leaderboard-info h4 {
+            font-size: 0.9rem;
+        }
+        
+        .leaderboard-info p {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+        
+        .leaderboard-score {
+            font-family: 'Orbitron', sans-serif;
+            color: var(--neon-green);
+            font-weight: 700;
+        }
+        /* PROFILE */
+        
+        .profile-header {
+            background: var(--bg-card);
+            border: 1px solid var(--border-glow);
+            border-radius: 20px;
+            overflow: hidden;
+            margin-bottom: 2rem;
+        }
+        
+        .profile-banner {
+            height: 200px;
+            background: linear-gradient(135deg, var(--neon-purple), var(--neon-blue), var(--neon-pink));
+            background-size: 400% 400%;
+            animation: gradientMove 6s ease infinite;
+        }
+        
+        .profile-info {
+            padding: 0 2rem 2rem;
+            margin-top: -60px;
+            display: flex;
+            gap: 1.5rem;
+            align-items: flex-end;
+            flex-wrap: wrap;
+        }
+        
+        .profile-avatar {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            border: 4px solid var(--bg-dark);
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+        
+        .profile-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .profile-details {
+            flex: 1;
+        }
+        
+        .profile-details h2 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.5rem;
+        }
+        
+        .profile-details .username {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+        
+        .profile-details .bio {
+            color: var(--text-secondary);
+            margin-top: 0.5rem;
+        }
+        
+        .profile-stats {
+            display: flex;
+            gap: 2rem;
+            margin-top: 1rem;
+        }
+        
+        .profile-stat {
+            text-align: center;
+        }
+        
+        .profile-stat-num {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--neon-blue);
+        }
+        
+        .profile-stat-label {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+        
+        .profile-level {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+        }
+        
+        .profile-level-badge {
+            background: linear-gradient(135deg, var(--neon-yellow), var(--neon-orange));
+            padding: 0.2rem 0.8rem;
+            border-radius: 50px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--bg-dark);
+        }
+        
+        .profile-xp-bar {
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            margin-top: 0.3rem;
+            max-width: 300px;
+        }
+        
+        .profile-xp-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--neon-yellow), var(--neon-green));
+            border-radius: 3px;
+            transition: width 0.5s;
+        }
+        /* CART */
+        
+        .cart-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: var(--neon-pink);
+            color: white;
+            font-size: 0.7rem;
+            font-weight: 700;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .hero-badge {
+            display: inline-block;
+            padding: 0.5rem 1.5rem;
+            border: 1px solid var(--neon-purple);
+            border-radius: 50px;
+            font-size: 0.85rem;
+            color: var(--neon-purple);
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            margin-bottom: 1.5rem;
+            animation: pulseGlow 2s ease-in-out infinite;
+        }
+        
+        @keyframes pulseGlow {
+            0%,
+            100% {
+                box-shadow: 0 0 10px var(--neon-purple);
+            }
+            50% {
+                box-shadow: 0 0 30px var(--neon-purple);
+            }
+        }
+        
+        .hero h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 4rem;
+            font-weight: 900;
+            line-height: 1.1;
+            margin-bottom: 1.2rem;
+            background: linear-gradient(135deg, var(--neon-pink), var(--neon-yellow), var(--neon-blue), var(--neon-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            background-size: 400% 400%;
+            animation: gradientMove 6s ease infinite;
+        }
+        
+        @keyframes gradientMove {
+            0%,
+            100% {
+                background-position: 0% 50%;
+            }
+            50% {
+                background-position: 100% 50%;
+            }
+        }
+        
+        .hero p {
+            font-size: 1.3rem;
+            color: var(--text-secondary);
+            margin-bottom: 2rem;
+            line-height: 1.7;
+        }
+        
+        .hero-actions {
+            display: flex;
+            gap: 1.2rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        
+        .btn-hero {
+            padding: 1rem 2.2rem;
+            font-size: 1rem;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.4s;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .btn-hero-primary {
+            background: linear-gradient(135deg, var(--neon-pink), var(--neon-purple));
+            color: white;
+            box-shadow: 0 0 30px rgba(255, 45, 149, 0.3);
+        }
+        
+        .btn-hero-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 0 50px rgba(255, 45, 149, 0.5);
+        }
+        
+        .btn-hero-secondary {
+            background: transparent;
+            color: var(--neon-blue);
+            border: 2px solid var(--neon-blue);
+        }
+        
+        .btn-hero-secondary:hover {
+            background: var(--neon-blue);
+            color: var(--bg-dark);
+            box-shadow: 0 0 30px var(--neon-blue);
+            transform: translateY(-3px);
+        }
+        
+        .scroll-indicator {
+            position: absolute;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%);
+            animation: bounce 2s ease-in-out infinite;
+            color: var(--neon-blue);
+            font-size: 2rem;
+            cursor: pointer;
+        }
+        
+        @keyframes bounce {
+            0%,
+            100% {
+                transform: translateX(-50%) translateY(0);
+            }
+            50% {
+                transform: translateX(-50%) translateY(-10px);
+            }
+        }
+        /* MAIN */
+        
+        .main-content {
+            position: relative;
+            z-index: 2;
+            padding: 2rem;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        /* STATS BAR */
+        
+        .stats-bar {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            padding: 1rem 0;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+        }
+        
+        .stat-item {
+            text-align: center;
+            padding: 0.8rem 1.5rem;
+            background: var(--bg-card);
+            border-radius: 12px;
+            border: 1px solid var(--border-glow);
+            min-width: 130px;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+        
+        .stat-number {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.6rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, var(--neon-pink), var(--neon-blue));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        /* CATEGORIES */
+        
+        .categories {
+            display: flex;
+            gap: 0.7rem;
+            flex-wrap: wrap;
+            margin-bottom: 1.5rem;
+        }
+        
+        .category-btn {
+            padding: 0.6rem 1.4rem;
+            border: 1px solid var(--border-glow);
+            background: var(--bg-card);
+            color: var(--text-secondary);
+            border-radius: 50px;
+            cursor: pointer;
+            font-family: 'Rajdhani', sans-serif;
+            font-weight: 600;
+            font-size: 0.95rem;
+            transition: all 0.3s;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            white-space: nowrap;
+        }
+        
+        .category-btn:hover,
+        .category-btn.active {
+            border-color: var(--neon-blue);
+            color: var(--neon-blue);
+            box-shadow: 0 0 15px rgba(0, 212, 255, 0.3);
+            transform: translateY(-2px);
+        }
+        /* CREATE POST */
+        
+        .create-post-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-glow);
+            border-radius: 16px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+        
+        .create-post-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        
+        .create-post-input {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 0.8rem 1.2rem;
+            color: var(--text-primary);
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.3s;
+        }
+        
+        .create-post-input:focus {
+            border-color: var(--neon-blue);
+            box-shadow: 0 0 15px rgba(0, 212, 255, 0.2);
+        }
+        
+        textarea.create-post-input {
+            width: 100%;
+            resize: vertical;
+            min-height: 60px;
+            margin-bottom: 0.5rem;
+        }
+        
+        .create-post-options {
+            display: flex;
+            gap: 0.8rem;
+            flex-wrap: wrap;
+        }
+        
+        .create-post-option {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.4rem 0.8rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            color: var(--text-secondary);
+            border: none;
+            background: rgba(255, 255, 255, 0.05);
+            font-family: 'Rajdhani', sans-serif;
+            font-weight: 600;
+            font-size: 0.85rem;
+        }
+        
+        .create-post-option:hover {
+            background: rgba(0, 212, 255, 0.1);
+            color: var(--neon-blue);
+        }
+        
+        .btn-submit {
+            padding: 0.6rem 1.5rem;
+            background: linear-gradient(135deg, var(--neon-blue), var(--neon-purple));
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 25px rgba(0, 212, 255, 0.4);
+        }
+        /* POSTS */
+        
+        .posts-container {
+            display: grid;
+            gap: 1rem;
+        }
+        
+        .post-card {
+            background: var(--bg-card);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 1.2rem;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            transition: all 0.4s;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .post-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, var(--neon-pink), var(--neon-blue), var(--neon-purple));
+            opacity: 0;
+            transition: opacity 0.4s;
+        }
+        
+        .post-card:hover::before {
+            opacity: 1;
+        }
+        
+        .post-card:hover {
+            border-color: var(--border-glow);
+            transform: translateY(-3px);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+        
+        .post-header {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            margin-bottom: 0.8rem;
+        }
+        
+        .post-avatar {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            border: 2px solid var(--neon-blue);
+            overflow: hidden;
+            flex-shrink: 0;
+            cursor: pointer;
+        }
+        
+        .post-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .post-author-info {
+            flex: 1;
+        }
+        
+        .post-author {
+            font-weight: 700;
+            cursor: pointer;
+        }
+        
+        .post-author:hover {
+            color: var(--neon-blue);
+        }
+        
+        .post-date {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+        
+        .post-tags {
+            display: flex;
+            gap: 0.4rem;
+            flex-wrap: wrap;
+            margin-bottom: 0.6rem;
+        }
+        
+        .post-tag {
+            padding: 0.15rem 0.6rem;
+            border-radius: 50px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            background: rgba(0, 212, 255, 0.1);
+            color: var(--neon-blue);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+        }
+        
+        .post-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin-bottom: 0.6rem;
+        }
+        
+        .post-content {
+            color: var(--text-secondary);
+            line-height: 1.6;
+            margin-bottom: 0.8rem;
+        }
+        
+        .post-video-container {
+            width: 100%;
+            border-radius: 12px;
+            overflow: hidden;
+            margin-bottom: 0.8rem;
+            background: #000;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .post-video-container video {
+            width: 100%;
+            max-height: 450px;
+            object-fit: contain;
+            display: block;
+        }
+        
+        .post-image-container {
+            width: 100%;
+            border-radius: 12px;
+            overflow: hidden;
+            margin-bottom: 0.8rem;
+        }
+        
+        .post-image-container img {
+            width: 100%;
+            max-height: 400px;
+            object-fit: cover;
+        }
+        
+        .post-actions {
+            display: flex;
+            gap: 1.5rem;
+            padding-top: 0.8rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        
+        .post-action {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.3s;
+            border: none;
+            background: none;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+        
+        .post-action:hover {
+            color: var(--neon-blue);
+        }
+        
+        .post-action.liked {
+            color: var(--neon-pink);
+        }
+        
+        .comments-section {
+            margin-top: 0.8rem;
+            padding-top: 0.8rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            display: none;
+        }
+        
+        .comments-section.show {
+            display: block;
+        }
+        
+        .comment {
+            display: flex;
+            gap: 0.6rem;
+            padding: 0.6rem 0;
+        }
+        
+        .comment-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--neon-purple), var(--neon-blue));
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+        }
+        
+        .comment-content {
+            flex: 1;
+        }
+        
+        .comment-author {
+            font-weight: 700;
+            font-size: 0.85rem;
+            color: var(--neon-blue);
+        }
+        
+        .comment-text {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+        
+        .comment-input {
+            display: flex;
+            gap: 0.6rem;
+            margin-top: 0.8rem;
+        }
+        
+        .comment-input input {
+            flex: 1;
+            padding: 0.6rem 1rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-family: 'Rajdhani', sans-serif;
+            outline: none;
+        }
+        
+        .comment-input input:focus {
+            border-color: var(--neon-blue);
+        }
+        
+        .comment-input button {
+            padding: 0.6rem 1rem;
+            background: var(--neon-blue);
+            border: none;
+            border-radius: 8px;
+            color: var(--bg-dark);
+            font-weight: 700;
+            cursor: pointer;
+        }
+        /* MODAL */
+        
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 2000;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+        
+        .modal-overlay.show {
+            display: flex;
+        }
+        
+        .modal-content {
+            width: 100%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+            background: var(--bg-card);
+            border-radius: 20px;
+            padding: 2rem;
+            border: 1px solid var(--border-glow);
+            animation: modalIn 0.3s ease;
+        }
+        
+        @keyframes modalIn {
+            from {
+                transform: scale(0.9) translateY(20px);
+                opacity: 0;
+            }
+            to {
+                transform: scale(1) translateY(0);
+                opacity: 1;
+            }
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+        
+        .modal-header h2 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.2rem;
+        }
+        
+        .modal-close {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 2rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .modal-close:hover {
+            color: var(--neon-pink);
+            transform: rotate(90deg);
+        }
+        
+        .modal-body {}
+        
+        .form-group {
+            margin-bottom: 1rem;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 0.4rem;
+            color: var(--text-secondary);
+            font-weight: 600;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 0.7rem 1rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 1rem;
+            outline: none;
+        }
+        
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            border-color: var(--neon-blue);
+        }
+        
+        .form-group textarea {
+            min-height: 80px;
+            resize: vertical;
+        }
+        
+        .form-group select option {
+            background: var(--bg-dark);
+        }
+        
+        .form-toggle {
+            text-align: center;
+            margin-top: 1rem;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+        
+        .form-toggle a {
+            color: var(--neon-blue);
+            cursor: pointer;
+            text-decoration: underline;
+        }
+        
+        .form-toggle a:hover {
+            color: var(--neon-pink);
+        }
+        /* VIDEO UPLOAD AREA */
+        
+        .video-upload-area {
+            width: 100%;
+            min-height: 200px;
+            border: 2px dashed var(--border-glow);
+            border-radius: 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: rgba(255, 255, 255, 0.02);
+        }
+        
+        .video-upload-area:hover {
+            border-color: var(--neon-blue);
+            background: rgba(0, 212, 255, 0.05);
+        }
+        
+        .video-upload-area i {
+            font-size: 3rem;
+            color: var(--neon-pink);
+            margin-bottom: 0.8rem;
+        }
+        
+        .video-upload-area p {
+            color: var(--text-secondary);
+        }
+        
+        .video-upload-area small {
+            color: var(--text-secondary);
+            opacity: 0.6;
+        }
+        /* SHOP */
+        
+        .shop-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+            gap: 1.2rem;
+            padding: 1rem 0;
+        }
+        
+        .product-card {
+            background: var(--bg-card);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            overflow: hidden;
+            transition: all 0.3s;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+        
+        .product-card:hover {
+            transform: translateY(-4px);
+            border-color: var(--border-glow);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        
+        .product-image {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+        }
+        
+        .product-info {
+            padding: 1rem;
+        }
+        
+        .product-name {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1rem;
+            font-weight: 700;
+            margin-bottom: 0.3rem;
+        }
+        
+        .product-desc {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .product-price {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.3rem;
+            color: var(--neon-green);
+            font-weight: 700;
+        }
+        
+        .product-category {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--neon-purple);
+        }
+        
+        .btn-add-cart {
+            width: 100%;
+            padding: 0.6rem;
+            margin-top: 0.6rem;
+            background: linear-gradient(135deg, var(--neon-blue), var(--neon-purple));
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .btn-add-cart:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.3);
+        }
+        /* CHAT */
+        
+        .chat-layout {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 1rem;
+            height: 70vh;
+            min-height: 400px;
+        }
+        
+        .chat-sidebar {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 1rem;
+            overflow-y: auto;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        
+        .chat-sidebar h3 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.9rem;
+            margin-bottom: 0.8rem;
+            color: var(--neon-blue);
+        }
+        
+        .chat-user {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            padding: 0.6rem;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .chat-user:hover,
+        .chat-user.active {
+            background: rgba(0, 212, 255, 0.1);
+        }
+        
+        .chat-user img {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+        }
+        
+        .chat-user-name {
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+        
+        .chat-user-last {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            max-width: 150px;
+        }
+        
+        .chat-main {
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-card);
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            overflow: hidden;
+        }
+        
+        .chat-header {
+            padding: 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+        }
+        
+        .chat-header img {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+        }
+        
+        .chat-messages {
+            flex: 1;
+            padding: 1rem;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+        }
+        
+        .chat-msg {
+            max-width: 70%;
+            padding: 0.6rem 1rem;
+            border-radius: 16px;
+            font-size: 0.9rem;
+            line-height: 1.4;
+        }
+        
+        .chat-msg.sent {
+            align-self: flex-end;
+            background: linear-gradient(135deg, var(--neon-blue), var(--neon-purple));
+            color: #fff;
+            border-bottom-right-radius: 4px;
+        }
+        
+        .chat-msg.received {
+            align-self: flex-start;
+            background: rgba(255, 255, 255, 0.05);
+            border-bottom-left-radius: 4px;
+        }
+        
+        .chat-msg-time {
+            font-size: 0.65rem;
+            opacity: 0.6;
+            margin-top: 4px;
+        }
+        
+        .chat-input-area {
+            display: flex;
+            gap: 0.6rem;
+            padding: 1rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        
+        .chat-input-area input {
+            flex: 1;
+            padding: 0.7rem 1rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 25px;
+            color: var(--text-primary);
+            font-family: 'Rajdhani', sans-serif;
+            outline: none;
+        }
+        
+        .chat-input-area input:focus {
+            border-color: var(--neon-blue);
+        }
+        
+        .chat-input-area button {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--neon-blue), var(--neon-purple));
+            border: none;
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .chat-input-area button:hover {
+            transform: scale(1.1);
+        }
+        /* MUSIC PLAYER */
+        
+        .music-player {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            z-index: 500;
+            background: var(--bg-card);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-top: 1px solid var(--border-glow);
+            padding: 0.8rem 2rem;
+            display: none;
+            align-items: center;
+            gap: 1.5rem;
+        }
+        
+        .music-player.show {
+            display: flex;
+        }
+        
+        .music-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            flex: 1;
+        }
+        
+        .music-cover {
+            width: 50px;
+            height: 50px;
+            border-radius: 8px;
+            object-fit: cover;
+        }
+        
+        .music-title {
+            font-weight: 700;
+            font-size: 0.95rem;
+        }
+        
+        .music-artist {
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+        }
+        
+        .music-controls {
+            display: flex;
+            align-items: center;
+            gap: 1.2rem;
+        }
+        
+        .music-controls button {
+            background: none;
+            border: none;
+            color: var(--text-primary);
+            font-size: 1.4rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .music-controls button:hover {
+            color: var(--neon-blue);
+            transform: scale(1.15);
+        }
+        
+        .music-progress {
+            flex: 1;
+            max-width: 300px;
+        }
+        
+        .music-progress input {
+            width: 100%;
+        }
+        
+        input[type=range] {
+            -webkit-appearance: none;
+            height: 4px;
+            background: var(--text-secondary);
+            border-radius: 2px;
+            outline: none;
+        }
+        
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: var(--neon-blue);
+            cursor: pointer;
+        }
+        /* GAMES */
+        
+        .game-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            padding: 1rem 0;
+        }
+        
+        .game-card {
+            background: var(--bg-card);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 1.5rem;
+            text-align: center;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            transition: all 0.3s;
+        }
+        
+        .game-card:hover {
+            border-color: var(--border-glow);
+            transform: translateY(-3px);
+        }
+        
+        .game-card h3 {
+            font-family: 'Orbitron', sans-serif;
+            margin-bottom: 0.5rem;
+        }
+        
+        .game-card p {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+        }
+        
+        .game-icon {
+            font-size: 3rem;
+            margin-bottom: 0.8rem;
+        }
+        
+        .leaderboard {
+            margin-top: 1rem;
+        }
+        
+        .leaderboard-item {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            padding: 0.4rem 0;
+            font-size: 0.85rem;
+        }
+        
+        .leaderboard-rank {
+            font-weight: 700;
+            color: var(--neon-yellow);
+            min-width: 25px;
+        }
+        
+        .leaderboard-name {
+            flex: 1;
+        }
+        
+        .leaderboard-score {
+            color: var(--neon-green);
+            font-weight: 700;
+        }
+        /* QUIZ */
+        
+        .quiz-question {
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+        }
+        
+        .quiz-options {
+            display: grid;
+            gap: 0.8rem;
+        }
+        
+        .quiz-option {
+            padding: 0.8rem 1.2rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 1rem;
+            color: var(--text-primary);
+            text-align: left;
+        }
+        
+        .quiz-option:hover {
+            border-color: var(--neon-blue);
+        }
+        
+        .quiz-option.correct {
+            border-color: var(--neon-green);
+            background: rgba(0, 255, 136, 0.1);
+        }
+        
+        .quiz-option.wrong {
+            border-color: var(--neon-pink);
+            background: rgba(255, 45, 149, 0.1);
+        }
+        
+        .quiz-score {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2rem;
+            color: var(--neon-yellow);
+            text-align: center;
+        }
+        /* PROFILE PAGE */
+        
+        .profile-banner {
+            width: 100%;
+            height: 200px;
+            border-radius: 16px;
+            overflow: hidden;
+            margin-bottom: 1rem;
+            background: linear-gradient(135deg, var(--neon-purple), var(--neon-blue));
+        }
+        
+        .profile-header {
+            display: flex;
+            align-items: flex-end;
+            gap: 1.5rem;
+            margin-top: -75px;
+            padding: 0 2rem;
+        }
+        
+        .profile-avatar-lg {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            border: 4px solid var(--bg-dark);
+            object-fit: cover;
+        }
+        
+        .profile-info {
+            flex: 1;
+        }
+        
+        .profile-name {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.5rem;
+        }
+        
+        .profile-bio {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            margin: 0.3rem 0;
+        }
+        
+        .profile-stats {
+            display: flex;
+            gap: 2rem;
+            margin-top: 0.5rem;
+        }
+        
+        .profile-stat {
+            text-align: center;
+        }
+        
+        .profile-stat-num {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.2rem;
+            color: var(--neon-blue);
+        }
+        
+        .profile-stat-label {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+        }
+        /* XP BAR */
+        
+        .xp-bar {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            overflow: hidden;
+            margin: 0.3rem 0;
+        }
+        
+        .xp-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--neon-blue), var(--neon-purple));
+            transition: width 0.5s ease;
+        }
+        /* LOADING */
+        
+        .loading-spinner {
+            display: none;
+            width: 40px;
+            height: 40px;
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            border-top-color: var(--neon-blue);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 2rem auto;
+        }
+        
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+        /* NOTIFICATION */
+        
+        .notification {
+            position: fixed;
+            top: 80px;
+            right: -400px;
+            z-index: 3000;
+            padding: 0.8rem 1.5rem;
+            border-radius: 12px;
+            background: var(--bg-card);
+            border: 1px solid var(--neon-green);
+            color: var(--text-primary);
+            font-weight: 600;
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            transition: right 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            box-shadow: 0 0 30px rgba(0, 255, 136, 0.3);
+        }
+        
+        .notification.show {
+            right: 20px;
+        }
+        
+        .notification.error {
+            border-color: var(--neon-pink);
+            box-shadow: 0 0 30px rgba(255, 45, 149, 0.3);
+        }
+        
+        .notification.warning {
+            border-color: var(--neon-yellow);
+            box-shadow: 0 0 30px rgba(255, 230, 0, 0.3);
+        }
+        /* TABS */
+        
+        .page-tab {
+            display: none;
+        }
+        
+        .page-tab.active {
+            display: block;
+        }
+        
+        .section-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.3rem;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+        
+        .section-title i {
+            color: var(--neon-pink);
+        }
+        /* SEARCH */
+        
+        .search-bar {
+            display: flex;
+            gap: 0.6rem;
+            margin-bottom: 1rem;
+        }
+        
+        .search-bar input {
+            flex: 1;
+            padding: 0.7rem 1.2rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 25px;
+            color: var(--text-primary);
+            font-family: 'Rajdhani', sans-serif;
+            outline: none;
+        }
+        
+        .search-bar input:focus {
+            border-color: var(--neon-blue);
+        }
+        
+        .search-bar button {
+            padding: 0.7rem 1.2rem;
+            background: linear-gradient(135deg, var(--neon-blue), var(--neon-purple));
+            border: none;
+            border-radius: 25px;
+            color: #fff;
+            cursor: pointer;
+        }
+        /* RESPONSIVE */
+        
+        @media (max-width: 768px) {
+            .navbar {
+                padding: 0.6rem 1rem;
+            }
+            .nav-links {
+                display: none;
+            }
+            .hero h1 {
+                font-size: 2.2rem;
+            }
+            .hero p {
+                font-size: 1rem;
+            }
+            .hero-actions {
+                flex-direction: column;
+                align-items: center;
+            }
+            .btn-hero {
+                width: 100%;
+                max-width: 280px;
+                padding: 0.8rem 1.5rem;
+                font-size: 0.9rem;
+            }
+            .main-content {
+                padding: 1rem;
+            }
+            .stats-bar {
+                gap: 0.6rem;
+            }
+            .stat-item {
+                min-width: 80px;
+                padding: 0.6rem 0.8rem;
+            }
+            .stat-number {
+                font-size: 1.2rem;
+            }
+            .chat-layout {
+                grid-template-columns: 1fr;
+                height: auto;
+            }
+            .chat-sidebar {
+                display: none;
+            }
+            .chat-sidebar.show {
+                display: block;
+                position: fixed;
+                top: 60px;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                z-index: 100;
+                border-radius: 0;
+            }
+            .game-container {
+                grid-template-columns: 1fr;
+            }
+            .shop-grid {
+                grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+                gap: 0.8rem;
+            }
+            .product-image {
+                height: 140px;
+            }
+            .profile-header {
+                flex-direction: column;
+                align-items: center;
+                text-align: center;
+                padding: 0 1rem;
+            }
+            .profile-stats {
+                justify-content: center;
+            }
+            .music-player {
+                padding: 0.6rem 1rem;
+                flex-wrap: wrap;
+            }
+            .music-progress {
+                max-width: 100%;
+            }
+        }
+        
+        @media (min-width: 769px) {
+            .mobile-only {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <canvas id="three-canvas"></canvas>
+    <div class="particle-overlay"></div>
+    <div class="notification" id="notification"></div>
+
+    <!-- NAVBAR -->
+    <nav class="navbar">
+        <div class="nav-logo" onclick="showPage('feed')">
+            <i class="fas fa-crown"></i><span>NEO OTAKUS</span>
+        </div>
+        <div class="nav-links" id="navLinks">
+            <a class="active" onclick="showPage('feed')"><i class="fas fa-home"></i> Feed</a>
+            <a onclick="showPage('videos')"><i class="fas fa-video"></i> Vidéos</a>
+            <a onclick="showPage('shop')"><i class="fas fa-store"></i> Shop</a>
+            <a onclick="showPage('games')"><i class="fas fa-gamepad"></i> Jeux</a>
+            <a onclick="showPage('music')"><i class="fas fa-music"></i> Musique</a>
+            <a onclick="showPage('chat')"><i class="fas fa-comment"></i> Chat</a>
+        </div>
+        <div class="nav-actions">
+            <button class="btn-neon cart-btn" onclick="showPage('shop')">
+                <i class="fas fa-shopping-cart"></i>
+                <span class="cart-badge" id="cartBadge" style="display:none">0</span>
+            </button>
+            <div id="authButtons">
+                <button class="btn-neon btn-neon-pink" onclick="openModal('login')"><i class="fas fa-sign-in-alt"></i> Connexion</button>
+                <button class="btn-neon btn-neon-green" onclick="openModal('register')"><i class="fas fa-user-plus"></i></button>
+            </div>
+            <div id="userMenu" style="display:none;display:none;align-items:center;gap:0.6rem;">
+                <span id="userLevelBadge" style="font-size:0.75rem;color:var(--neon-yellow);font-weight:700;"></span>
+                <img id="navAvatar" class="user-avatar-nav" onclick="showProfile()" src="" alt="Avatar">
+                <button class="btn-neon" onclick="logout()" style="padding:0.3rem 0.8rem;font-size:0.7rem;"><i class="fas fa-sign-out-alt"></i></button>
+            </div>
+            <button class="mobile-menu-btn" onclick="toggleMobileMenu()" style="background:none;border:none;color:var(--text-primary);font-size:1.5rem;cursor:pointer;display:none;"><i class="fas fa-bars"></i></button>
+        </div>
+    </nav>
+
+    <!-- HERO -->
+    <section class="hero" id="heroSection">
+        <div class="hero-content">
+            <div class="hero-badge"><i class="fas fa-fire"></i> La Nouvelle Génération</div>
+            <h1>Bienvenue dans<br>l'Ère Neo Otakus</h1>
+            <p>🌟 Le réseau social ultime pour les passionnés d'anime.<br>Partage tes vidéos, joue, achète, discute et discover la musique OST</p>
+            <div class="hero-actions">
+                <button class="btn-hero btn-hero-primary" onclick="showPage('feed')"><i class="fas fa-rocket"></i> Explorer</button>
+                <button class="btn-hero btn-hero-secondary" onclick="openModal('register')"><i class="fas fa-user-plus"></i> Rejoindre</button>
+            </div>
+        </div>
+        <div class="scroll-indicator" onclick="showPage('feed')"><i class="fas fa-chevron-down"></i></div>
+    </section>
+
+    <!-- MAIN CONTENT -->
+    <div class="main-content" id="mainContent" style="display:none;">
+        <!-- STATS -->
+        <div class="stats-bar">
+            <div class="stat-item">
+                <div class="stat-number" id="statMembers">0</div>
+                <div class="stat-label">Otakus</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number" id="statPosts">0</div>
+                <div class="stat-label">Posts</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number" id="statVideos">0</div>
+                <div class="stat-label">Vidéos</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number" id="statLikes">0</div>
+                <div class="stat-label">Likes</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number" id="statProducts">0</div>
+                <div class="stat-label">Produits</div>
+            </div>
+        </div>
+
+        <!-- PAGE: FEED -->
+        <div class="page-tab active" id="page-feed">
+            <h2 class="section-title"><i class="fas fa-newspaper"></i> Feed Communautaire</h2>
+            <div class="categories" id="feedCategories">
+                <button class="category-btn active" onclick="loadFeed('all',this)">🔥 Tendance</button>
+                <button class="category-btn" onclick="loadFeed('trending',this)">⚡ Populaire</button>
+                <button class="category-btn" onclick="loadFeed('video',this)">🎬 Vidéos</button>
+                <button class="category-btn" onclick="loadFeed('shonen',this)">⚔️ Shonen</button>
+                <button class="category-btn" onclick="loadFeed('isekai',this)">🌍 Isekai</button>
+            </div>
+            <div class="create-post-card" id="createPostSection">
+                <div class="create-post-header">
+                    <img id="createPostAvatar" src="https://api.dicebear.com/7.x/bottts/svg?seed=default" style="width:42px;height:42px;border-radius:50%;border:2px solid var(--neon-blue);">
+                    <input class="create-post-input" id="postTitle" placeholder="Titre de ta publication...">
+                </div>
+                <textarea class="create-post-input" id="postContent" rows="2" placeholder="Partage quelque chose avec la communauté otaku... 🎌"></textarea>
+                <div class="create-post-options">
+                    <button class="create-post-option" onclick="addTag('shonen')"><i class="fas fa-swords"></i> Shonen</button>
+                    <button class="create-post-option" onclick="addTag('isekai')"><i class="fas fa-globe"></i> Isekai</button>
+                    <button class="create-post-option" onclick="addTag('fanart')"><i class="fas fa-palette"></i> Fan Art</button>
+                    <button class="create-post-option" onclick="addTag('theorie')"><i class="fas fa-lightbulb"></i> Théorie</button>
+                    <input id="customTag" placeholder="+ Tag" style="padding:0.4rem 0.8rem;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:8px;color:var(--text-primary);font-family:'Rajdhani',sans-serif;outline:none;max-width:100px;font-size:0.85rem;">
+                    <button class="btn-submit" onclick="createPost()"><i class="fas fa-paper-plane"></i> Publier</button>
+                </div>
+            </div>
+            <div class="posts-container" id="postsContainer">
+                <div class="loading-spinner" id="feedSpinner"></div>
+            </div>
+        </div>
+
+        <!-- PAGE: VIDEOS -->
+        <div class="page-tab" id="page-videos">
+            <h2 class="section-title"><i class="fas fa-video"></i> Vidéos Otaku</h2>
+            <button class="btn-neon btn-neon-pink" onclick="openModal('video')" style="margin-bottom:1rem;"><i class="fas fa-upload"></i> Publier une Vidéo</button>
+            <div class="posts-container" id="videosContainer"></div>
+        </div>
+
+        <!-- PAGE: SHOP -->
+        <div class="page-tab" id="page-shop">
+            <h2 class="section-title"><i class="fas fa-store"></i> Boutique Otaku</h2>
+            <div class="categories" id="shopCategories">
+                <button class="category-btn active" onclick="loadShop('all',this)">🎊 Tout</button>
+                <button class="category-btn" onclick="loadShop('figurine',this)">📦 Figurines</button>
+                <button class="category-btn" onclick="loadShop('poster',this)">🖼️ Posters</button>
+                <button class="category-btn" onclick="loadShop('accessoire',this)">🔑 Accessoires</button>
+                <button class="category-btn" onclick="loadShop('vetement',this)">👕 Vêtements</button>
+            </div>
+            <div class="shop-grid" id="shopGrid"></div>
+            <div id="cartSection" style="margin-top:2rem;padding:1.5rem;background:var(--bg-card);border-radius:16px;border:1px solid var(--border-glow);">
+                <h3 style="font-family:'Orbitron',sans-serif;margin-bottom:1rem;"><i class="fas fa-shopping-cart" style="color:var(--neon-pink);"></i> Mon Panier</h3>
+                <div id="cartItems"></div>
+                <button class="btn-submit" onclick="checkout()" style="width:100%;padding:0.8rem;margin-top:1rem;" id="checkoutBtn"><i class="fas fa-credit-card"></i> Commander</button>
+            </div>
+        </div>
+
+        <!-- PAGE: GAMES -->
+        <div class="page-tab" id="page-games">
+            <h2 class="section-title"><i class="fas fa-gamepad"></i> Mini-Jeux</h2>
+            <div class="game-container">
+                <div class="game-card">
+                    <div class="game-icon">🎌</div>
+                    <h3>Quiz Anime</h3>
+                    <p>Teste tes connaissances sur tes animes préférés !</p>
+                    <div id="quizArea">
+                        <div id="quizQuestion" class="quiz-question">Prêt à commencer ?</div>
+                        <div class="quiz-options" id="quizOptions"></div>
+                        <div class="quiz-score" id="quizScore" style="display:none;">0</div>
+                        <button class="btn-submit" onclick="startQuiz()" style="margin-top:1rem;" id="quizStartBtn"><i class="fas fa-play"></i> Commencer</button>
+                    </div>
+                    <div class="leaderboard" id="quizLeaderboard"></div>
+                </div>
+                <div class="game-card">
+                    <div class="game-icon">🃏</div>
+                    <h3>Memory Card</h3>
+                    <p>Trouve les paires de personnages !</p>
+                    <div id="memoryGame" style="display:none;">
+                        <div id="memoryGrid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:1rem;"></div>
+                        <div style="display:flex;justify-content:space-between;align-items:center;">
+                            <span id="memoryScore" style="font-family:'Orbitron',sans-serif;color:var(--neon-yellow);">Paires: 0</span>
+                            <span id="memoryTimer" style="font-family:'Orbitron',sans-serif;color:var(--neon-blue);">0s</span>
+                        </div>
+                    </div>
+                    <button class="btn-submit" onclick="startMemory()" style="margin-top:1rem;" id="memoryStartBtn"><i class="fas fa-play"></i> Jouer</button>
+                    <div class="leaderboard" id="memoryLeaderboard"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PAGE: MUSIC -->
+        <div class="page-tab" id="page-music">
+            <h2 class="section-title"><i class="fas fa-music"></i> Player OST Anime</h2>
+            <div class="categories" id="musicCategories">
+                <button class="category-btn active" onclick="loadMusic('all',this)">🎵 Tous</button>
+            </div>
+            <div id="musicGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:1rem;"></div>
+        </div>
+
+        <!-- PAGE: CHAT -->
+        <div class="page-tab" id="page-chat">
+            <h2 class="section-title"><i class="fas fa-comment"></i> Messagerie Privée</h2>
+            <div class="search-bar">
+                <input id="chatSearch" placeholder="Rechercher un utilisateur..." onkeyup="searchUsers(this.value)">
+                <button onclick="searchUsers(document.getElementById('chatSearch').value)"><i class="fas fa-search"></i></button>
+            </div>
+            <div class="chat-layout">
+                <div class="chat-sidebar" id="chatSidebar">
+                    <h3><i class="fas fa-users"></i> Conversations</h3>
+                    <div id="conversationsList"></div>
+                    <h3 style="margin-top:1rem;"><i class="fas fa-search"></i> Résultats</h3>
+                    <div id="searchResults"></div>
+                </div>
+                <div class="chat-main">
+                    <div class="chat-header" id="chatHeader">
+                        <img id="chatPartnerAvatar" src="https://api.dicebear.com/7.x/bottts/svg?seed=default" alt="">
+                        <div>
+                            <div id="chatPartnerName" style="font-weight:700;">Sélectionne un utilisateur</div>
+                        </div>
+                    </div>
+                    <div class="chat-messages" id="chatMessages">
+                        <div style="color:var(--text-secondary);text-align:center;padding:2rem;">👈 Choisis une conversation ou cherche un utilisateur</div>
+                    </div>
+                    <div class="chat-input-area">
+                        <input id="chatInput" placeholder="Écris ton message..." onkeypress="if(event.key==='Enter')sendMessage()">
+                        <button onclick="sendMessage()"><i class="fas fa-paper-plane"></i></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PAGE: PROFILE -->
+        <div class="page-tab" id="page-profile">
+            <div class="profile-banner" id="profileBanner"></div>
+            <div class="profile-header">
+                <img id="profileAvatar" class="profile-avatar-lg" src="">
+                <div class="profile-info">
+                    <div class="profile-name" id="profileName"></div>
+                    <div class="profile-bio" id="profileBio"></div>
+                    <div id="profileLevel" style="font-size:0.85rem;color:var(--neon-yellow);"></div>
+                    <div class="xp-bar" style="max-width:200px;">
+                        <div class="xp-bar-fill" id="profileXpBar" style="width:0%"></div>
+                    </div>
+                    <div class="profile-stats">
+                        <div class="profile-stat">
+                            <div class="profile-stat-num" id="profilePosts">0</div>
+                            <div class="profile-stat-label">Posts</div>
+                        </div>
+                        <div class="profile-stat">
+                            <div class="profile-stat-num" id="profileFollowers">0</div>
+                            <div class="profile-stat-label">Followers</div>
+                        </div>
+                        <div class="profile-stat">
+                            <div class="profile-stat-num" id="profileFollowing">0</div>
+                            <div class="profile-stat-label">Following</div>
+                        </div>
+                    </div>
+                    <button id="profileEditBtn" class="btn-neon" onclick="openModal('editProfile')" style="margin-top:0.5rem;"><i class="fas fa-edit"></i> Modifier</button>
+                    <button id="profileFollowBtn" class="btn-neon" onclick="followUser()" style="margin-top:0.5rem;display:none;"><i class="fas fa-user-plus"></i> Suivre</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MUSIC PLAYER BAR -->
+    <div class="music-player" id="musicPlayer">
+        <div class="music-info">
+            <img class="music-cover" id="musicCover" src="">
+            <div>
+                <div class="music-title" id="musicTitle">Titre</div>
+                <div class="music-artist" id="musicArtist">Artiste</div>
+            </div>
+        </div>
+        <div class="music-controls">
+            <button onclick="prevTrack()"><i class="fas fa-step-backward"></i></button>
+            <button onclick="togglePlay()" id="playBtn"><i class="fas fa-play"></i></button>
+            <button onclick="nextTrack()"><i class="fas fa-step-forward"></i></button>
+        </div>
+        <div class="music-progress">
+            <input type="range" id="musicProgress" min="0" max="100" value="0" oninput="seekMusic(this.value)">
+            <div style="display:flex;justify-content:space-between;font-size:0.7rem;color:var(--text-secondary);">
+                <span id="musicCurrent">0:00</span>
+                <span id="musicDuration">0:00</span>
+            </div>
+        </div>
+        <button onclick="closeMusicPlayer()" style="background:none;border:none;color:var(--text-secondary);font-size:1.2rem;cursor:pointer;"><i class="fas fa-times"></i></button>
+    </div>
+
+    <!-- MODAL -->
+    <div class="modal-overlay" id="modalOverlay" onclick="if(event.target===this)closeModal()">
+        <div class="modal-content" id="modalContent"></div>
+    </div>
+
+    <!-- THREE.JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- SOCKET.IO -->
+    <script src="/socket.io/socket.io.js"></script>
+
+    <script>
+        // ========== GLOBALS ==========
+        const API = '';
+        let currentUser = null;
+        let token = localStorage.getItem('token') || null;
+        let posts = [];
+        let products = [];
+        let cart = [];
+        let musicTracks = [];
+        let currentTrackIndex = -1;
+        let audio = new Audio();
+        let isPlaying = false;
+        let conversations = [];
+        let selectedChatUser = null;
+        let chatPartnerId = null;
+        let socket = null;
+        let musicList = [];
+        let viewedProfileId = null;
+        let quizRunning = false;
+        let quizScore = 0;
+        let quizIndex = 0;
+        let memoryCards = [];
+        let memoryFlipped = [];
+        let memoryMatched = 0;
+        let memoryTimer = null;
+        let memoryTime = 0;
+        let statsData = {
+            totalMembers: 0,
+            totalPosts: 0,
+            totalVideos: 0,
+            totalLikes: 0,
+            totalProducts: 0
+        };
+
+        const quizData = [{
+            q: "Quel est le vrai nom de Naruto ?",
+            o: ["Naruto Uzumaki", "Naruto Namikaze", "Naruto Sarutobi", "Naruto Hyuga"],
+            a: 0
+        }, {
+            q: "Dans One Piece, qui est le capitaine des Mugiwara ?",
+            o: ["Zoro", "Sanji", "Luffy", "Nami"],
+            a: 2
+        }, {
+            q: "Quel est le nom de l'attaque ultime de Goku dans DBZ ?",
+            o: ["Kamehameha", "Genkidama", "Final Flash", "Special Beam Cannon"],
+            a: 1
+        }, {
+            q: "Dans Attack on Titan, quel est le nom du Titan d'Eren ?",
+            o: ["Titan Colossal", "Titan Assaillant", "Titan Bestial", "Titan Cuirassé"],
+            a: 1
+        }, {
+            q: "Quel anime parle d'un épéiste borgne nommé Guts ?",
+            o: ["Berserk", "Vagabond", "Samurai X", "Claymore"],
+            a: 0
+        }, {
+            q: "Dans Demon Slayer, quel est le souffle de Tanjiro ?",
+            o: ["Souffle du Tonnerre", "Souffle de l'Eau", "Souffle du Feu", "Souffle du Vent"],
+            a: 1
+        }, {
+            q: "Quel personnage de JJK a les yeux à six voies ?",
+            o: ["Yuji", "Megumi", "Gojo", "Nobara"],
+            a: 2
+        }, {
+            q: "Dans quel anime trouve-t-on un garçon qui vend son corps pour sauver une fille ?",
+            o: ["Elfen Lied", "Tokyo Ghoul", "Mirai Nikki", "Neon Genesis Evangelion"],
+            a: 0
+        }, {
+            q: "Qui est le héros principal de Fullmetal Alchemist ?",
+            o: ["Alphonse", "Edward", "Roy Mustang", "Scar"],
+            a: 1
+        }, {
+            q: "Quel est le nom du démon dans Death Note ?",
+            o: ["Rem", "Ryuk", "Misa", "Light"],
+            a: 1
+        }, {
+            q: "Dans quel anime voit-on un garçon qui contrôle les esprits avec un livre ?",
+            o: ["Death Note", "Kuroshitsuji", "Noragami", "Blue Exorcist"],
+            a: 0
+        }, {
+            q: "Qui est le capitaine de la 5e division dans Bleach ?",
+            o: ["Byakuya", "Aizen", "Hitsugaya", "Yamamoto"],
+            a: 1
+        }, {
+            q: "Quel anime met en scène des pilotes d'EVA ?",
+            o: ["Gurren Lagann", "Code Geass", "Neon Genesis Evangelion", "Eureka Seven"],
+            a: 2
+        }, {
+            q: "Dans quel anime le protagoniste mange un fruit du démon ?",
+            o: ["Naruto", "One Piece", "Bleach", "Fairy Tail"],
+            a: 1
+        }, {
+            q: "Qui est le fondateur de l'Akatsuki ?",
+            o: ["Pain", "Itachi", "Obito", "Madara"],
+            a: 2
+        }, {
+            q: "Quel est le nom du village de Naruto ?",
+            o: ["Konoha", "Suna", "Kiri", "Iwa"],
+            a: 0
+        }, {
+            q: "Dans quel anime trouve-t-on un ourson violet nommé Keroppi ?",
+            o: ["Cardcaptor Sakura", "Sailor Moon", "Tokyo Mew Mew", "Magic Knight"],
+            a: 0
+        }, {
+            q: "Quel est le nom du créateur de Dragon Ball ?",
+            o: ["Eiichiro Oda", "Akira Toriyama", "Masashi Kishimoto", "Tite Kubo"],
+            a: 1
+        }, {
+            q: "Qui est le personnage principal de Cowboy Bebop ?",
+            o: ["Spike Spiegel", "Jet Black", "Faye Valentine", "Vicious"],
+            a: 0
+        }, {
+            q: "Dans quel anime les personnages portent des bagues magiques ?",
+            o: ["Sailor Moon", "Magic Knight Rayearth", "Cardcaptor Sakura", "Slayers"],
+            a: 1
+        }];
+
+        // ========== INIT ==========
+        document.addEventListener('DOMContentLoaded', init);
+
+        function init() {
+            initThreeJS();
+            connectSocket();
+            if (token) loadUser();
+            loadStats();
+            loadFeed('all');
+            loadShop('all');
+            loadMusic('all');
+        }
+
+        function connectSocket() {
+            socket = io();
+            socket.on('new-post', (post) => {
+                if (document.getElementById('page-feed').classList.contains('active')) {
+                    posts.unshift(post);
+                    renderPosts(posts);
+                }
+            });
+            socket.on('new-message', (msg) => {
+                if (chatPartnerId && (msg.sender_id === chatPartnerId || msg.sender_id === currentUser ? .id)) {
+                    appendMessage(msg);
+                }
+                loadConversations();
+            });
+            socket.on('new-comment', () => {
+                if (document.getElementById('page-feed').classList.contains('active')) loadFeed();
+            });
+            socket.on('stats-update', (data) => {
+                if (data.totalMembers) statsData.totalMembers = data.totalMembers;
+                updateStatsUI();
+            });
+            if (currentUser ? .id) socket.emit('join', currentUser.id);
+        }
+
+        function toggleMobileMenu() {
+            const links = document.getElementById('navLinks');
+            links.style.display = links.style.display === 'flex' ? 'none' : 'flex';
+            if (links.style.display === 'flex') {
+                links.style.flexDirection = 'column';
+                links.style.position = 'absolute';
+                links.style.top = '100%';
+                links.style.left = '0';
+                links.style.right = '0';
+                links.style.background = 'rgba(10,10,26,0.95)';
+                links.style.padding = '1.5rem';
+                links.style.backdropFilter = 'blur(20px)';
+                links.style.webkitBackdropFilter = 'blur(20px)';
+            }
+        }
+
+        // ========== THREE.JS ==========
+        function initThreeJS() {
+            const canvas = document.getElementById('three-canvas');
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.z = 35;
+            const renderer = new THREE.WebGLRenderer({
+                canvas,
+                alpha: true,
+                antialias: true
+            });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+            const particleCount = 1500;
+            const geom = new THREE.BufferGeometry();
+            const pos = new Float32Array(particleCount * 3);
+            const colors = new Float32Array(particleCount * 3);
+            for (let i = 0; i < particleCount * 3; i++) {
+                pos[i] = (Math.random() - 0.5) * 100;
+                colors[i] = i % 3 === 0 ? 1 : Math.random();
+            }
+            geom.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+            geom.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+            const particles = new THREE.Points(geom, new THREE.PointsMaterial({
+                size: 0.12,
+                vertexColors: true,
+                transparent: true,
+                opacity: 0.6,
+                blending: THREE.AdditiveBlending
+            }));
+            scene.add(particles);
+
+            const knot = new THREE.Mesh(
+                new THREE.TorusKnotGeometry(6, 1.8, 100, 16),
+                new THREE.MeshBasicMaterial({
+                    color: 0x00d4ff,
+                    wireframe: true,
+                    transparent: true,
+                    opacity: 0.1
+                })
+            );
+            knot.position.y = -3;
+            scene.add(knot);
+
+            const orbs = [];
+            const orbColors = [0xff2d95, 0x00d4ff, 0xb300ff, 0x00ff88, 0xffe600];
+            for (let i = 0; i < 6; i++) {
+                const orb = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.3 + Math.random() * 0.3, 8, 8),
+                    new THREE.MeshBasicMaterial({
+                        color: orbColors[i % orbColors.length],
+                        transparent: true,
+                        opacity: 0.25
+                    })
+                );
+                orb.position.set((Math.random() - 0.5) * 40, (Math.random() - 0.5) * 30, (Math.random() - 0.5) * 20 - 5);
+                orb.userData = {
+                    speed: 0.002 + Math.random() * 0.004,
+                    offset: Math.random() * Math.PI * 2
+                };
+                scene.add(orb);
+                orbs.push(orb);
+            }
+
+            let mx = 0,
+                my = 0;
+            document.addEventListener('mousemove', (e) => {
+                mx = (e.clientX / window.innerWidth) * 2 - 1;
+                my = -(e.clientY / window.innerHeight) * 2 + 1;
+            });
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+
+            function animate() {
+                requestAnimationFrame(animate);
+                particles.rotation.y += 0.0003;
+                particles.rotation.x += 0.0001;
+                knot.rotation.x += 0.002 + my * 0.003;
+                knot.rotation.y += 0.004 + mx * 0.003;
+                orbs.forEach(orb => {
+                    const t = Date.now() * orb.userData.speed;
+                    orb.position.x += Math.sin(t + orb.userData.offset) * 0.008;
+                    orb.position.y += Math.cos(t + orb.userData.offset) * 0.008;
+                    orb.material.opacity = 0.15 + Math.sin(t * 2 + orb.userData.offset) * 0.1;
+                    const s = 1 + Math.sin(t * 2 + orb.userData.offset) * 0.15;
+                    orb.scale.set(s, s, s);
+                });
+                renderer.render(scene, camera);
+            }
+            animate();
+        }
+
+        // ========== AUTH ==========
+        async function loadUser() {
+            try {
+                const res = await fetch('/api/auth/me', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                if (!res.ok) {
+                    localStorage.removeItem('token');
+                    token = null;
+                    return;
+                }
+                currentUser = await res.json();
+                document.getElementById('authButtons').style.display = 'none';
+                document.getElementById('userMenu').style.display = 'flex';
+                document.getElementById('navAvatar').src = currentUser.avatar;
+                document.getElementById('createPostAvatar').src = currentUser.avatar;
+                document.getElementById('userLevelBadge').textContent = `Lv.${currentUser.level}`;
+                if (socket) socket.emit('join', currentUser.id);
+                loadConversations();
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        async function login() {
+            const username = document.getElementById('loginUsername').value;
+            const password = document.getElementById('loginPassword').value;
+            if (!username || !password) return showNotification('Remplis tous les champs', 'warning');
+            try {
+                const res = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        username,
+                        password
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok) return showNotification(data.error, 'error');
+                token = data.token;
+                localStorage.setItem('token', token);
+                currentUser = data.user;
+                closeModal();
+                loadUser();
+                showNotification(`🎉 Bienvenue ${currentUser.display_name}!`, 'success');
+                showPage('feed');
+            } catch (e) {
+                showNotification('Erreur connexion', 'error');
+            }
+        }
+
+        async function register() {
+            const username = document.getElementById('regUsername').value;
+            const email = document.getElementById('regEmail').value;
+            const password = document.getElementById('regPassword').value;
+            if (!username || !email || !password) return showNotification('Remplis tous les champs', 'warning');
+            if (password.length < 4) return showNotification('Mot de passe trop court (min 4)', 'warning');
+            try {
+                const res = await fetch('/api/auth/register', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        username,
+                        email,
+                        password
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok) return showNotification(data.error, 'error');
+                token = data.token;
+                localStorage.setItem('token', token);
+                currentUser = data.user;
+                closeModal();
+                loadUser();
+                showNotification('🎉 Compte créé avec succès!', 'success');
+                showPage('feed');
+            } catch (e) {
+                showNotification('Erreur inscription', 'error');
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('token');
+            token = null;
+            currentUser = null;
+            document.getElementById('authButtons').style.display = 'flex';
+            document.getElementById('userMenu').style.display = 'none';
+            showNotification('👋 Déconnecté', 'warning');
+        }
+
+        // ========== MODAL ==========
+        function openModal(type, data) {
+            const overlay = document.getElementById('modalOverlay');
+            const content = document.getElementById('modalContent');
+            overlay.classList.add('show');
+            let html = '';
+            if (type === 'login') {
+                html = `
+                    <div class="modal-header"><h2><i class="fas fa-sign-in-alt" style="color:var(--neon-blue);"></i> Connexion</h2><button class="modal-close" onclick="closeModal()">&times;</button></div>
+                    <div class="modal-body">
+                        <div class="form-group"><label>Pseudo ou Email</label><input id="loginUsername" placeholder="OtakuMaster"></div>
+                        <div class="form-group"><label>Mot de passe</label><input id="loginPassword" type="password" placeholder="••••••" onkeypress="if(event.key==='Enter')login()"></div>
+                        <button class="btn-submit" onclick="login()" style="width:100%;padding:0.8rem;"><i class="fas fa-sign-in-alt"></i> Connexion</button>
+                        <div class="form-toggle">Pas encore de compte ? <a onclick="openModal('register')">S'inscrire</a></div>
+                    </div>`;
+            } else if (type === 'register') {
+                html = `
+                    <div class="modal-header"><h2><i class="fas fa-user-plus" style="color:var(--neon-green);"></i> Inscription</h2><button class="modal-close" onclick="closeModal()">&times;</button></div>
+                    <div class="modal-body">
+                        <div class="form-group"><label>Pseudo</label><input id="regUsername" placeholder="OtakuMaster"></div>
+                        <div class="form-group"><label>Email</label><input id="regEmail" type="email" placeholder="otaku@anime.fr"></div>
+                        <div class="form-group"><label>Mot de passe</label><input id="regPassword" type="password" placeholder="••••••" onkeypress="if(event.key==='Enter')register()"></div>
+                        <button class="btn-submit" onclick="register()" style="width:100%;padding:0.8rem;"><i class="fas fa-user-plus"></i> Créer mon compte</button>
+                        <div class="form-toggle">Déjà inscrit ? <a onclick="openModal('login')">Se connecter</a></div>
+                    </div>`;
+            } else if (type === 'video') {
+                html = `
+                    <div class="modal-header"><h2><i class="fas fa-video" style="color:var(--neon-pink);"></i> Publier une Vidéo</h2><button class="modal-close" onclick="closeModal()">&times;</button></div>
+                    <div class="modal-body">
+                        <div class="form-group"><label>Titre *</label><input id="videoTitle" placeholder="Titre de ta vidéo"></div>
+                        <div class="form-group"><label>Description</label><textarea id="videoDescription" placeholder="Description..."></textarea></div>
+                        <div class="form-group"><label>Ton pseudo</label><input id="videoAuthor" placeholder="Ton pseudo" value="${currentUser?.display_name || 'OtakuFan'}"></div>
+                        <div class="form-group"><label>Tags</label><input id="videoTags" placeholder="anime, otaku, amv" value="anime, otaku"></div>
+                        <div class="video-upload-area" onclick="document.getElementById('videoInput').click()">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                            <p><strong>Clique pour uploader</strong></p>
+                            <small>MP4, WebM - Max 100MB</small>
+                            <input type="file" id="videoInput" accept="video/*" style="display:none" onchange="previewVideo(event)">
+                            <div id="videoPreview" style="display:none;width:100%;margin-top:0.8rem;">
+                                <video id="videoPreviewPlayer" controls style="width:100%;max-height:250px;border-radius:8px;"></video>
+                                <p style="color:var(--neon-green);margin-top:0.3rem;"><i class="fas fa-check-circle"></i> Vidéo sélectionnée</p>
+                            </div>
+                        </div>
+                        <button class="btn-submit" onclick="uploadVideo()" style="width:100%;padding:0.8rem;margin-top:1rem;"><i class="fas fa-upload"></i> Publier</button>
+                    </div>`;
+            } else if (type === 'editProfile') {
+                html = `
+                    <div class="modal-header"><h2><i class="fas fa-edit" style="color:var(--neon-blue);"></i> Modifier Profil</h2><button class="modal-close" onclick="closeModal()">&times;</button></div>
+                    <div class="modal-body">
+                        <div class="form-group"><label>Nom d'affichage</label><input id="editDisplayName" value="${currentUser?.display_name || ''}"></div>
+                        <div class="form-group"><label>Bio</label><textarea id="editBio" rows="3">${currentUser?.bio || ''}</textarea></div>
+                        <div class="form-group"><label>Avatar</label><input type="file" id="editAvatar" accept="image/*"></div>
+                        <button class="btn-submit" onclick="updateProfile()" style="width:100%;padding:0.8rem;"><i class="fas fa-save"></i> Sauvegarder</button>
+                    </div>`;
+            }
+            content.innerHTML = html;
+        }
+
+        function closeModal() {
+            document.getElementById('modalOverlay').classList.remove('show');
+        }
+
+        // ========== PAGES ==========
+        function showPage(page) {
+            document.querySelectorAll('.page-tab').forEach(p => p.classList.remove('active'));
+            document.getElementById('page-' + page).classList.add('active');
+            document.getElementById('heroSection').style.display = 'none';
+            document.getElementById('mainContent').style.display = 'block';
+            document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('active'));
+            const link = document.querySelector(`.nav-links a[onclick*="${page}"]`);
+            if (link) link.classList.add('active');
+
+            if (page === 'feed') loadFeed();
+            if (page === 'videos') loadFeed('video');
+            if (page === 'shop') {
+                loadShop('all');
+                loadCart();
+            }
+            if (page === 'games') {
+                loadLeaderboard('quiz');
+                loadLeaderboard('memory');
+            }
+            if (page === 'chat') {
+                loadConversations();
+            }
+            if (page === 'profile' && currentUser) showProfile();
+            if (page === 'music') loadMusic('all');
+        }
+
+        // ========== STATS ==========
+        async function loadStats() {
+            try {
+                const res = await fetch('/api/stats');
+                statsData = await res.json();
+                updateStatsUI();
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        function updateStatsUI() {
+            document.getElementById('statMembers').textContent = statsData.totalMembers || 0;
+            document.getElementById('statPosts').textContent = statsData.totalPosts || 0;
+            document.getElementById('statVideos').textContent = statsData.totalVideos || 0;
+            document.getElementById('statLikes').textContent = statsData.totalLikes || 0;
+            document.getElementById('statProducts').textContent = statsData.totalProducts || 0;
+        }
+
+        // ========== FEED ==========
+        let currentFilter = 'all';
+
+        async function loadFeed(filter, btn) {
+            if (filter) {
+                currentFilter = filter;
+                if (btn) {
+                    document.querySelectorAll('#feedCategories .category-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                }
+            }
+            document.getElementById('feedSpinner').style.display = 'block';
+            try {
+                const url = currentFilter === 'all' || !currentFilter ? '/api/posts' : `/api/posts?filter=${currentFilter}`;
+                const res = await fetch(url, {
+                    headers: token ? {
+                        'Authorization': `Bearer ${token}`
+                    } : {}
+                });
+                const data = await res.json();
+                posts = data.posts || data || [];
+                renderPosts(posts);
+            } catch (e) {
+                // Demo data
+                posts = [{
+                    id: 1,
+                    type: 'text',
+                    user_id: 0,
+                    username: 'NarutoFan99',
+                    display_name: 'NarutoFan99',
+                    avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=naruto',
+                    title: '🔥 Naruto vs Sasuke',
+                    content: 'Qui a vraiment gagné selon vous ?',
+                    tags: 'naruto,shonen',
+                    likes_count: 234,
+                    comments_count: 45,
+                    created_at: new Date().toISOString()
+                }, {
+                    id: 2,
+                    type: 'text',
+                    user_id: 0,
+                    username: 'LuffyKing',
+                    display_name: 'LuffyKing',
+                    avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=luffy',
+                    title: '🏴‍☠️ One Piece Theory',
+                    content: 'Je pense que le One Piece est...',
+                    tags: 'onepiece,theorie',
+                    likes_count: 567,
+                    comments_count: 89,
+                    created_at: new Date(Date.now() - 3600000).toISOString()
+                }, {
+                    id: 3,
+                    type: 'text',
+                    user_id: 0,
+                    username: 'GojoSatoru',
+                    display_name: 'GojoSatoru',
+                    avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=gojo',
+                    title: '👑 Gojo revient-il ? JJK',
+                    content: 'Après le chapitre 236...',
+                    tags: 'jjk,gojo,jujutsukaisen',
+                    likes_count: 890,
+                    comments_count: 156,
+                    created_at: new Date(Date.now() - 7200000).toISOString()
+                }, {
+                    id: 4,
+                    type: 'video',
+                    user_id: 0,
+                    username: 'OtakuKing',
+                    display_name: 'OtakuKing',
+                    avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=otakuk',
+                    title: '🎬 AMV 2024',
+                    content: 'Meilleurs moments !',
+                    tags: 'amv,montage',
+                    likes_count: 1234,
+                    comments_count: 67,
+                    created_at: new Date(Date.now() - 10800000).toISOString()
+                }];
+                renderPosts(posts);
+            }
+            document.getElementById('feedSpinner').style.display = 'none';
+        }
+
+        function renderPosts(postsData) {
+            const container = document.getElementById('postsContainer');
+            if (!postsData || postsData.length === 0) {
+                container.innerHTML = `<div style="text-align:center;padding:3rem 1rem;color:var(--text-secondary);"><i class="fas fa-inbox" style="font-size:3rem;color:var(--neon-pink);margin-bottom:0.8rem;"></i><h3 style="font-family:'Orbitron',sans-serif;">Rien ici</h3><p>Sois le premier à poster !</p></div>`;
+                return;
+            }
+            container.innerHTML = postsData.map(p => `
+                <div class="post-card">
+                    <div class="post-header">
+                        <div class="post-avatar" onclick="viewProfile(${p.user_id || 0})"><img src="${p.avatar || 'https://api.dicebear.com/7.x/bottts/svg?seed='+p.username}" alt="" onerror="this.parentElement.innerHTML='<i class=\\'fas fa-user\\' style=\\'color:var(--neon-blue);font-size:1.3rem;\\'></i>'"></div>
+                        <div class="post-author-info">
+                            <div class="post-author" onclick="viewProfile(${p.user_id || 0})">${p.display_name || p.username}</div>
+                            <div class="post-date">${formatDate(p.created_at)}</div>
+                        </div>
+                        ${p.type === 'video' ? '<span style="background:var(--neon-pink);padding:0.15rem 0.6rem;border-radius:4px;font-size:0.7rem;font-weight:700;"><i class="fas fa-video"></i> Vidéo</span>' : ''}
+                    </div>
+                    ${p.tags ? `<div class="post-tags">${p.tags.split(',').filter(Boolean).map(t => `<span class="post-tag">#${t.trim()}</span>`).join('')}</div>` : ''}
+                    <h3 class="post-title">${p.title}</h3>
+                    <div class="post-content">${p.content}</div>
+                    ${p.type === 'video' ? `<div class="post-video-container">${p.video_url ? `<video controls><source src="${p.video_url}" type="video/mp4"></video>` : `<div style="height:200px;display:flex;align-items:center;justify-content:center;background:rgba(179,0,255,0.1);border-radius:12px;"><i class="fas fa-video" style="font-size:3rem;color:var(--neon-pink);"></i></div>`}</div>` : ''}
+                    ${p.image_url ? `<div class="post-image-container"><img src="${p.image_url}" alt=""></div>` : ''}
+                    <div class="post-actions">
+                        <button class="post-action ${p.isLiked ? 'liked' : ''}" onclick="toggleLike(${p.id})">
+                            <i class="fas fa-heart"></i><span id="likeCount-${p.id}">${p.likes_count || 0}</span>
+                        </button>
+                        <button class="post-action" onclick="toggleComments(${p.id})">
+                            <i class="fas fa-comment"></i><span>${p.comments_count || 0}</span>
+                        </button>
+                        <button class="post-action"><i class="fas fa-retweet"></i> Partager</button>
+                        ${currentUser && (currentUser.id === p.user_id || currentUser.role === 'admin') ? `<button class="post-action" onclick="deletePost(${p.id})" style="color:var(--neon-pink);"><i class="fas fa-trash"></i></button>` : ''}
+                    </div>
+                    <div class="comments-section" id="comments-${p.id}">
+                        <div id="commentsList-${p.id}"></div>
+                        <div class="comment-input">
+                            <input id="commentInput-${p.id}" placeholder="Écris un commentaire..." onkeypress="if(event.key==='Enter')addComment(${p.id})">
+                            <button onclick="addComment(${p.id})"><i class="fas fa-paper-plane"></i></button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function formatDate(d) {
+            const date = new Date(d);
+            const now = new Date();
+            const diff = now - date;
+            if (diff < 60000) return 'À l\'instant';
+            if (diff < 3600000) return `${Math.floor(diff/60000)}m`;
+            if (diff < 86400000) return `${Math.floor(diff/3600000)}h`;
+            if (diff < 604800000) return `${Math.floor(diff/86400000)}j`;
+            return date.toLocaleDateString('fr-FR');
+        }
+
+        async function createPost() {
+            if (!currentUser) return openModal('login');
+            const title = document.getElementById('postTitle').value.trim();
+            const content = document.getElementById('postContent').value.trim();
+            const tags = document.getElementById('customTag').value.trim() || 'general';
+            if (!title) return showNotification('Écris un titre !', 'warning');
+            try {
+                const res = await fetch('/api/posts', { method:'POST', headers:{'Content-Type':'application/json','Authorization':`Bearer ${token}`}, body: JSON.stringify({ title, content, tags }) });
+                if (!res.ok) throw new Error();
+                showNotification('🎉 Publié !', 'success');
+                document.getElementById('postTitle').value = '';
+                document.getElementById('postContent').value = '';
+                document.getElementById('customTag').value = '';
+                loadFeed();
+            } catch(e) { showNotification('Erreur publication', 'error'); }
+        }
+
+        let selectedVideoFile = null;
+        function previewVideo(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            selectedVideoFile = file;
+            const preview = document.getElementById('videoPreview');
+            const player = document.getElementById('videoPreviewPlayer');
+            player.src = URL.createObjectURL(file);
+            preview.style.display = 'block';
+        }
+
+        async function uploadVideo() {
+            if (!currentUser) return openModal('login');
+            const title = document.getElementById('videoTitle').value.trim();
+            const desc = document.getElementById('videoDescription').value.trim();
+            const tags = document.getElementById('videoTags').value.trim() || 'anime, otaku';
+            if (!title) return showNotification('Titre requis !', 'warning');
+            if (!selectedVideoFile) return showNotification('Sélectionne une vidéo !', 'warning');
+            
+            const fd = new FormData();
+            fd.append('media', selectedVideoFile);
+            fd.append('title', title);
+            fd.append('content', desc);
+            fd.append('tags', tags);
+            fd.append('type', 'video');
+            try {
+                const res = await fetch('/api/posts', { method:'POST', headers:{'Authorization':`Bearer ${token}`}, body: fd });
+                if (!res.ok) throw new Error();
+                closeModal();
+                showNotification('🎥 Vidéo publiée !', 'success');
+                selectedVideoFile = null;
+                loadFeed('video');
+            } catch(e) { showNotification('Erreur upload', 'error'); }
+        }
+
+        async function toggleLike(postId) {
+            if (!currentUser) return openModal('login');
+            try {
+                const res = await fetch(`/api/posts/${postId}/like`, { method:'POST', headers:{'Authorization':`Bearer ${token}`} });
+                const data = await res.json();
+                const countEl = document.getElementById(`likeCount-${postId}`);
+                if (countEl) countEl.textContent = data.likes;
+            } catch(e) { showNotification('Erreur', 'error'); }
+        }
+
+        async function toggleComments(postId) {
+            const section = document.getElementById(`comments-${postId}`);
+            section.classList.toggle('show');
+            if (section.classList.contains('show')) {
+                try {
+                    const res = await fetch(`/api/posts/${postId}/comments`);
+                    const comments = await res.json();
+                    const list = document.getElementById(`commentsList-${postId}`);
+                    list.innerHTML = comments.map(c => `
+                        <div class="comment">
+                            <div class="comment-avatar"><i class="fas fa-user"></i></div>
+                            <div class="comment-content">
+                                <div class="comment-author">${c.display_name || c.username}</div>
+                                <div class="comment-text">${c.content}</div>
+                            </div>
+                        </div>
+                    `).join('');
+                } catch(e) {}
+            }
+        }
+
+        async function addComment(postId) {
+            if (!currentUser) return openModal('login');
+            const input = document.getElementById(`commentInput-${postId}`);
+            const content = input.value.trim();
+            if (!content) return;
+            try {
+                await fetch(`/api/posts/${postId}/comments`, { method:'POST', headers:{'Content-Type':'application/json','Authorization':`Bearer ${token}`}, body: JSON.stringify({ content }) });
+                input.value = '';
+                toggleComments(postId);
+                loadFeed();
+            } catch(e) { showNotification('💬 Commentaire ajouté !', 'success'); }
+        }
+
+        async function deletePost(postId) {
+            if (!confirm('Supprimer cette publication ?')) return;
+            try {
+                await fetch(`/api/posts/${postId}`, { method:'DELETE', headers:{'Authorization':`Bearer ${token}`} });
+                showNotification('🗑️ Publication supprimée', 'warning');
+                loadFeed();
+            } catch(e) {}
+        }
+
+        function addTag(tag) {
+            const input = document.getElementById('customTag');
+            const cur = input.value.trim();
+            input.value = cur ? cur + ', ' + tag : tag;
+        }
+
+        // ========== SHOP ==========
+        async function loadShop(category, btn) {
+            if (btn) { document.querySelectorAll('#shopCategories .category-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); }
+            try {
+                const url = category && category !== 'all' ? `/api/products?category=${category}` : '/api/products';
+                const res = await fetch(url);
+                products = await res.json();
+            } catch(e) { products = []; }
+            renderShop();
+        }
+
+        function renderShop() {
+            const grid = document.getElementById('shopGrid');
+            if (!products.length) {
+                grid.innerHTML = '<div style="text-align:center;padding:2rem;color:var(--text-secondary);">Aucun produit</div>';
+                return;
+            }
+            grid.innerHTML = products.map(p => `
+                <div class="product-card">
+                    <img class="product-image" src="${p.image_url || 'https://picsum.photos/seed/prod'+p.id+'/400/400'}" alt="${p.name}" onerror="this.src='https://picsum.photos/seed/default/400/400'">
+                    <div class="product-info">
+                        <div class="product-category">${p.category}</div>
+                        <div class="product-name">${p.name}</div>
+                        <div class="product-desc">${p.description || ''}</div>
+                        <div class="product-price">${p.price.toFixed(2)}€</div>
+                        <button class="btn-add-cart" onclick="addToCart(${p.id})"><i class="fas fa-cart-plus"></i> Ajouter au panier</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function addToCart(productId) {
+            if (!currentUser) return openModal('login');
+            try {
+                await fetch('/api/cart', { method:'POST', headers:{'Content-Type':'application/json','Authorization':`Bearer ${token}`}, body: JSON.stringify({ product_id: productId, quantity: 1 }) });
+                showNotification('🛒 Ajouté au panier !', 'success');
+                loadCart();
+            } catch(e) { showNotification('Erreur', 'error'); }
+        }
+
+        async function loadCart() {
+            if (!currentUser) { document.getElementById('cartItems').innerHTML = '<p style="color:var(--text-secondary);">Connecte-toi pour voir ton panier</p>'; return; }
+            try {
+                const res = await fetch('/api/cart', { headers:{'Authorization':`Bearer ${token}`} });
+                cart = await res.json();
+                renderCart();
+            } catch(e) { cart = []; renderCart(); }
+        }
+
+        function renderCart() {
+            const container = document.getElementById('cartItems');
+            const badge = document.getElementById('cartBadge');
+            if (!cart.length) {
+                container.innerHTML = '<p style="color:var(--text-secondary);">Panier vide</p>';
+                badge.style.display = 'none';
+                document.getElementById('checkoutBtn').disabled = true;
+                return;
+            }
+            badge.style.display = 'flex';
+            badge.textContent = cart.length;
+            document.getElementById('checkoutBtn').disabled = false;
+            const total = cart.reduce((s, i) => s + i.price * i.quantity, 0);
+            container.innerHTML = cart.map(i => `
+                <div style="display:flex;align-items:center;gap:0.8rem;padding:0.5rem 0;border-bottom:1px solid rgba(255,255,255,0.05);">
+                    <span style="flex:1;font-weight:600;">${i.name}</span>
+                    <span style="color:var(--neon-green);">${i.price.toFixed(2)}€</span>
+                    <span>x${i.quantity}</span>
+                    <button onclick="removeFromCart(${i.id})" style="background:none;border:none;color:var(--neon-pink);cursor:pointer;"><i class="fas fa-trash"></i></button>
+                </div>
+            `).join('') + `<div style="text-align:right;padding:0.5rem 0;font-family:'Orbitron',sans-serif;font-size:1.2rem;">Total: <span style="color:var(--neon-green);">${total.toFixed(2)}€</span></div>`;
+        }
+
+        async function removeFromCart(cartId) {
+            try {
+                await fetch(`/api/cart/${cartId}`, { method:'DELETE', headers:{'Authorization':`Bearer ${token}`} });
+                loadCart();
+            } catch(e) {}
+        }
+
+        async function checkout() {
+            if (!currentUser) return openModal('login');
+            try {
+                const res = await fetch('/api/orders', { method:'POST', headers:{'Authorization':`Bearer ${token}`} });
+                const data = await res.json();
+                if (!res.ok) return showNotification(data.error, 'error');
+                showNotification(`🎉 Commande #${data.id} confirmée ! Total: ${data.total.toFixed(2)}€`, 'success');
+                loadCart();
+                loadStats();
+            } catch(e) { showNotification('Erreur commande', 'error'); }
+        }
+
+        // ========== MUSIC ==========
+        async function loadMusic(anime, btn) {
+            if (btn) { document.querySelectorAll('#musicCategories .category-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); }
+            try {
+                const url = anime && anime !== 'all' ? `/api/music?anime=${anime}` : '/api/music';
+                const res = await fetch(url);
+                musicTracks = await res.json();
+            } catch(e) { musicTracks = []; }
+            renderMusic();
+            // Load anime categories
+            try {
+                const res = await fetch('/api/music/animes');
+                const animes = await res.json();
+                const catContainer = document.getElementById('musicCategories');
+                catContainer.innerHTML = '<button class="category-btn active" onclick="loadMusic(\'all\',this)">🎵 Tous</button>' + 
+                    animes.map(a => `<button class="category-btn" onclick="loadMusic('${a}',this)">🎵 ${a}</button>`).join('');
+            } catch(e) {}
+        }
+
+        function renderMusic() {
+            const grid = document.getElementById('musicGrid');
+            if (!musicTracks.length) {
+                grid.innerHTML = '<div style="color:var(--text-secondary);text-align:center;padding:2rem;">Aucune piste</div>';
+                return;
+            }
+            grid.innerHTML = musicTracks.map((t, i) => `
+                <div class="product-card" onclick="playTrack(${i})" style="cursor:pointer;">
+                    <img class="product-image" src="${t.cover_url || 'https://picsum.photos/seed/music'+t.id+'/400/400'}" alt="" style="height:180px;">
+                    <div class="product-info">
+                        <div class="product-name">🎵 ${t.title}</div>
+                        <div style="color:var(--text-secondary);font-size:0.85rem;">${t.artist} • ${t.anime}</div>
+                        <div style="font-size:0.75rem;color:var(--neon-blue);margin-top:0.3rem;"><i class="fas fa-headphones"></i> ${t.plays_count || 0} écoutes</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function playTrack(index) {
+            if (!musicTracks[index]) return;
+            currentTrackIndex = index;
+            const track = musicTracks[index];
+            document.getElementById('musicPlayer').classList.add('show');
+            document.getElementById('musicCover').src = track.cover_url || 'https://picsum.photos/seed/music/200/200';
+            document.getElementById('musicTitle').textContent = track.title;
+            document.getElementById('musicArtist').textContent = `${track.artist} — ${track.anime}`;
+            audio.src = track.url;
+            audio.play();
+            isPlaying = true;
+            document.getElementById('playBtn').innerHTML = '<i class="fas fa-pause"></i>';
+            audio.ontimeupdate = updateMusicProgress;
+            audio.onloadedmetadata = () => { document.getElementById('musicDuration').textContent = formatTime(audio.duration); };
+            // Track play
+            fetch(`/api/music/${track.id}/play`, { method:'POST' }).catch(()=>{});
+        }
+
+        function togglePlay() {
+            if (!audio.src) return;
+            if (isPlaying) { audio.pause(); document.getElementById('playBtn').innerHTML = '<i class="fas fa-play"></i>'; }
+            else { audio.play(); document.getElementById('playBtn').innerHTML = '<i class="fas fa-pause"></i>'; }
+            isPlaying = !isPlaying;
+        }
+
+        function nextTrack() {
+            if (currentTrackIndex < musicTracks.length - 1) playTrack(currentTrackIndex + 1);
+            else playTrack(0);
+        }
+
+        function prevTrack() {
+            if (currentTrackIndex > 0) playTrack(currentTrackIndex - 1);
+            else playTrack(musicTracks.length - 1);
+        }
+
+        function seekMusic(val) { if (audio.duration) audio.currentTime = (val / 100) * audio.duration; }
+
+        function updateMusicProgress() {
+            if (!audio.duration) return;
+            const pct = (audio.currentTime / audio.duration) * 100;
+            document.getElementById('musicProgress').value = pct;
+            document.getElementById('musicCurrent').textContent = formatTime(audio.currentTime);
+        }
+
+        function formatTime(s) {
+            const m = Math.floor(s / 60);
+            const sec = Math.floor(s % 60);
+            return `${m}:${sec.toString().padStart(2, '0')}`;
+        }
+
+        function closeMusicPlayer() {
+            document.getElementById('musicPlayer').classList.remove('show');
+            audio.pause();
+            isPlaying = false;
+        }
+
+        // ========== CHAT ==========
+        async function loadConversations() {
+            if (!currentUser) return;
+            try {
+                const res = await fetch('/api/conversations', { headers:{'Authorization':`Bearer ${token}`} });
+                conversations = await res.json();
+                renderConversations();
+            } catch(e) {}
+        }
+
+        function renderConversations() {
+            const list = document.getElementById('conversationsList');
+            if (!conversations.length) {
+                list.innerHTML = '<div style="color:var(--text-secondary);font-size:0.85rem;padding:0.5rem;">Aucune conversation</div>';
+                return;
+            }
+            list.innerHTML = conversations.map(c => `
+                <div class="chat-user ${chatPartnerId === c.otherUser.id ? 'active' : ''}" onclick="selectChat(${c.otherUser.id}, '${c.otherUser.username}', '${c.otherUser.avatar}')">
+                    <img src="${c.otherUser.avatar}" alt="">
+                    <div>
+                        <div class="chat-user-name">${c.otherUser.username}</div>
+                        <div class="chat-user-last">${c.last_message || 'Pas de message'}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function searchUsers(query) {
+            if (!query || query.length < 2) { document.getElementById('searchResults').innerHTML = ''; return; }
+            try {
+                const res = await fetch(`/api/users/search/${query}`, { headers:{'Authorization':`Bearer ${token}`} });
+                const users = await res.json();
+                const container = document.getElementById('searchResults');
+                container.innerHTML = users.map(u => `
+                    <div class="chat-user" onclick="selectChat(${u.id}, '${u.username}', '${u.avatar}')">
+                        <img src="${u.avatar}" alt="">
+                        <div class="chat-user-name">${u.display_name || u.username}</div>
+                    </div>
+                `).join('');
+            } catch(e) {}
+        }
+
+        async function selectChat(userId, username, avatar) {
+            chatPartnerId = userId;
+            document.getElementById('chatPartnerAvatar').src = avatar;
+            document.getElementById('chatPartnerName').textContent = `💬 ${username}`;
+            document.getElementById('chatMessages').innerHTML = '<div class="loading-spinner" style="display:block;"></div>';
+            document.getElementById('chatSidebar').classList.remove('show');
+            try {
+                const res = await fetch(`/api/conversations/${userId}`, { headers:{'Authorization':`Bearer ${token}`} });
+                const data = await res.json();
+                document.getElementById('chatMessages').innerHTML = '';
+                if (data.messages) data.messages.forEach(m => appendMessage(m));
+            } catch(e) { document.getElementById('chatMessages').innerHTML = '<div style="color:var(--text-secondary);text-align:center;padding:2rem;">Erreur chargement</div>'; }
+            loadConversations();
+        }
+
+        function appendMessage(msg) {
+            const container = document.getElementById('chatMessages');
+            const isMine = msg.sender_id === currentUser?.id;
+            const div = document.createElement('div');
+            div.className = `chat-msg ${isMine ? 'sent' : 'received'}`;
+            div.innerHTML = `${msg.content}<div class="chat-msg-time">${formatDate(msg.created_at)}</div>`;
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        async function sendMessage() {
+            if (!currentUser) return openModal('login');
+            if (!chatPartnerId) return showNotification('Choisis un destinataire', 'warning');
+            const input = document.getElementById('chatInput');
+            const content = input.value.trim();
+            if (!content) return;
+            input.value = '';
+            try {
+                const res = await fetch('/api/messages', { method:'POST', headers:{'Content-Type':'application/json','Authorization':`Bearer ${token}`}, body: JSON.stringify({ receiver_id: chatPartnerId, content }) });
+                const msg = await res.json();
+                appendMessage(msg);
+                loadConversations();
+            } catch(e) { showNotification('Erreur envoi', 'error'); }
+        }
+
+        // ========== GAMES ==========
+        async function startQuiz() {
+            if (!currentUser) return openModal('login');
+            quizRunning = true;
+            quizScore = 0;
+            quizIndex = 0;
+            document.getElementById('quizScore').style.display = 'none';
+            document.getElementById('quizStartBtn').textContent = '🔄 Rejouer';
+            document.getElementById('quizStartBtn').disabled = true;
+            // Shuffle
+            const shuffled = [...quizData].sort(() => Math.random() - 0.5);
+            window._quizShuffled = shuffled;
+            showQuizQuestion(shuffled[0]);
+        }
+
+        function showQuizQuestion(q) {
+            document.getElementById('quizQuestion').textContent = q.q;
+            const opts = document.getElementById('quizOptions');
+            opts.innerHTML = q.o.map((opt, i) => `<button class="quiz-option" onclick="answerQuiz(${i})">${opt}</button>`).join('');
+        }
+
+        function answerQuiz(index) {
+            if (!quizRunning) return;
+            const q = window._quizShuffled[quizIndex];
+            const opts = document.querySelectorAll('.quiz-option');
+            opts.forEach((o, i) => {
+                o.disabled = true;
+                if (i === q.a) o.classList.add('correct');
+                if (i === index && index !== q.a) o.classList.add('wrong');
+            });
+            if (index === q.a) quizScore++;
+            setTimeout(() => {
+                quizIndex++;
+                if (quizIndex < window._quizShuffled.length) {
+                    showQuizQuestion(window._quizShuffled[quizIndex]);
+                } else {
+                    quizRunning = false;
+                    document.getElementById('quizQuestion').textContent = '🎉 Quiz terminé !';
+                    document.getElementById('quizOptions').innerHTML = '';
+                    document.getElementById('quizScore').style.display = 'block';
+                    document.getElementById('quizScore').textContent = `Score: ${quizScore}/${window._quizShuffled.length}`;
+                    document.getElementById('quizStartBtn').disabled = false;
+                    // Save score
+                    fetch('/api/games/score', { method:'POST', headers:{'Content-Type':'application/json','Authorization':`Bearer ${token}`}, body: JSON.stringify({ game_type:'quiz', score: quizScore * 10 }) }).catch(()=>{});
+                    loadLeaderboard('quiz');
+                }
+            }, 1000);
+        }
+
+        async function loadLeaderboard(game) {
+            const container = document.getElementById(`${game}Leaderboard`);
+            if (!container) return;
+            try {
+                const res = await fetch(`/api/games/leaderboard/${game}`);
+                const scores = await res.json();
+                container.innerHTML = '<h4 style="font-family:\'Orbitron\',sans-serif;font-size:0.8rem;color:var(--neon-yellow);margin:0.5rem 0;"><i class="fas fa-trophy"></i> Leaderboard</h4>' +
+                    scores.slice(0, 5).map((s, i) => `
+                        <div class="leaderboard-item">
+                            <span class="leaderboard-rank">#${i+1}</span>
+                            <span class="leaderboard-name">${s.display_name || s.username}</span>
+                            <span class="leaderboard-score">${s.score} pts</span>
+                        </div>
+                    `).join('');
+            } catch(e) {}
+        }
+
+        // MEMORY GAME
+        const memoryImages = ['🐱', '🐶', '🐰', '🐸', '🦊', '🐼', '🐨', '🦁'];
+        function startMemory() {
+            if (!currentUser) return openModal('login');
+            document.getElementById('memoryGame').style.display = 'block';
+            document.getElementById('memoryStartBtn').textContent = '🔄 Rejouer';
+            memoryMatched = 0;
+            memoryFlipped = [];
+            memoryTime = 0;
+            if (memoryTimer) clearInterval(memoryTimer);
+            document.getElementById('memoryScore').textContent = 'Paires: 0';
+            document.getElementById('memoryTimer').textContent = '0s';
+            
+            const cards = [...memoryImages, ...memoryImages].sort(() => Math.random() - 0.5);
+            memoryCards = cards.map((img, i) => ({ id: i, img, flipped: false, matched: false }));
+            renderMemory();
+            memoryTimer = setInterval(() => {
+                memoryTime++;
+                document.getElementById('memoryTimer').textContent = `${memoryTime}s`;
+            }, 1000);
+        }
+
+        function renderMemory() {
+            const grid = document.getElementById('memoryGrid');
+            grid.innerHTML = memoryCards.map(c => `
+                <div class="memory-card" data-id="${c.id}" onclick="flipCard(${c.id})" style="aspect-ratio:1;background:${c.flipped || c.matched ? 'rgba(0,212,255,0.15)' : 'linear-gradient(135deg,var(--neon-purple),var(--neon-blue))'};border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:2rem;cursor:pointer;border:2px solid ${c.matched ? 'var(--neon-green)' : c.flipped ? 'var(--neon-blue)' : 'transparent'};transition:all 0.3s;">
+                    ${c.flipped || c.matched ? c.img : '❓'}
+                </div>
+            `).join('');
+        }
+
+        function flipCard(id) {
+            const card = memoryCards.find(c => c.id === id);
+            if (!card || card.flipped || card.matched || memoryFlipped.length >= 2) return;
+            card.flipped = true;
+            memoryFlipped.push(card);
+            renderMemory();
+            if (memoryFlipped.length === 2) {
+                const [c1, c2] = memoryFlipped;
+                if (c1.img === c2.img) {
+                    c1.matched = true; c2.matched = true;
+                    memoryMatched++;
+                    document.getElementById('memoryScore').textContent = `Paires: ${memoryMatched}`;
+                    memoryFlipped = [];
+                    renderMemory();
+                    if (memoryMatched === memoryImages.length) {
+                        clearInterval(memoryTimer);
+                        const score = Math.max(100 - memoryTime, 10);
+                        showNotification(`🎉 Partie terminée en ${memoryTime}s ! Score: ${score}`, 'success');
+                        fetch('/api/games/score', { method:'POST', headers:{'Content-Type':'application/json','Authorization':`Bearer ${token}`}, body: JSON.stringify({ game_type:'memory', score }) }).catch(()=>{});
+                        loadLeaderboard('memory');
+                    }
+                } else {
+                    setTimeout(() => {
+                        c1.flipped = false; c2.flipped = false;
+                        memoryFlipped = [];
+                        renderMemory();
+                    }, 800);
+                }
+            }
+        }
+
+        // ========== PROFILE ==========
+        async function showProfile() {
+            if (!currentUser) return openModal('login');
+            viewProfile(currentUser.id);
+        }
+
+        async function viewProfile(userId) {
+            viewedProfileId = userId;
+            showPage('profile');
+            try {
+                const res = await fetch(`/api/users/${userId}`);
+                const user = await res.json();
+                document.getElementById('profileAvatar').src = user.avatar;
+                document.getElementById('profileName').textContent = user.display_name || user.username;
+                document.getElementById('profileBio').textContent = user.bio || 'Pas de bio';
+                document.getElementById('profilePosts').textContent = user.posts_count || 0;
+                document.getElementById('profileFollowers').textContent = user.followers_count || 0;
+                document.getElementById('profileFollowing').textContent = user.following_count || 0;
+                document.getElementById('profileBanner').style.background = `linear-gradient(135deg, var(--neon-purple), var(--neon-blue))`;
+                
+                // Level
+                try {
+                    const lvlRes = await fetch(`/api/users/${userId}/level`);
+                    const lvl = await lvlRes.json();
+                    document.getElementById('profileLevel').textContent = `Niveau ${lvl.level} • ${lvl.xp} XP`;
+                    document.getElementById('profileXpBar').style.width = `${lvl.progress}%`;
+                } catch(e) {}
+
+                if (userId === currentUser?.id) {
+                    document.getElementById('profileEditBtn').style.display = 'inline-block';
+                    document.getElementById('profileFollowBtn').style.display = 'none';
+                } else {
+                    document.getElementById('profileEditBtn').style.display = 'none';
+                    document.getElementById('profileFollowBtn').style.display = 'inline-block';
+                    document.getElementById('profileFollowBtn').onclick = () => followUser(userId);
+                }
+            } catch (err) {
+                showNotification('❌ Erreur chargement profil', 'error');
+            }
+        }
+
+        async function likePost(postId) {
+            try {
+                await fetch(`/api/posts/${postId}/like`, {
+                    method: 'POST'
+                });
+                const post = posts.find(p => p.id === postId);
+                if (post) post.likes += 1;
+                renderPosts();
+                updateStats();
+            } catch (err) {
+                // Optimistic update
+                const post = posts.find(p => p.id === postId);
+                if (post) post.likes += 1;
+                renderPosts();
+                updateStats();
+            }
+        }
+
+        // =============================================
+        // RENDER FUNCTIONS
+        // =============================================
+        function renderPosts() {
+            const container = document.getElementById('postsContainer');
+
+            let filteredPosts = posts;
+            if (currentFilter === 'video') {
+                filteredPosts = posts.filter(p => p.type === 'video');
+            } else if (currentFilter === 'nouveautes') {
+                filteredPosts = [...posts].sort((a, b) => new Date(b.date) - new Date(a.date));
+            } else if (currentFilter !== 'all') {
+                filteredPosts = posts.filter(p => p.tags && p.tags.some(t => t.toLowerCase().includes(currentFilter)));
+            }
+
+            if (filteredPosts.length === 0) {
+                container.innerHTML = `
+                    <div style="text-align:center;padding:4rem 2rem;color:var(--text-secondary);">
+                        <i class="fas fa-inbox" style="font-size:4rem;color:var(--neon-pink);margin-bottom:1rem;"></i>
+                        <h3 style="font-family:'Orbitron',sans-serif;margin-bottom:0.5rem;">Aucune publication</h3>
+                        <p>Sois le premier à partager quelque chose !</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filteredPosts.map(post => `
+                <div class="post-card" data-post-id="${post.id}">
+                    <div class="post-header">
+                        <div class="post-avatar">
+                            <img src="${post.avatar || 'https://api.dicebear.com/7.x/bottts/svg?seed=' + post.author}" alt="${post.author}" onerror="this.parentElement.innerHTML='<i class=\\'fas fa-user\\' style=\\'color:var(--neon-blue);font-size:1.3rem;\\'></i>'" />
+                        </div>
+                        <div class="post-author-info">
+                            <div class="post-author">${post.author}</div>
+                            <div class="post-date">${formatDate(post.date)}</div>
+                        </div>
+                        ${post.type === 'video' ? '<span style="background:var(--neon-pink);padding:0.2rem 0.8rem;border-radius:4px;font-size:0.75rem;font-weight:700;text-transform:uppercase;"><i class="fas fa-video"></i> Vidéo</span>' : ''}
+                    </div>
+                    ${post.tags && post.tags.length > 0 ? `
+                        <div class="post-tags">
+                            ${post.tags.map(tag => `<span class="post-tag">#${tag}</span>`).join('')}
+                        </div>
+                    ` : ''}
+                    <h3 class="post-title">${post.title}</h3>
+                    <div class="post-content">${post.content}</div>
+                    ${post.type === 'video' ? `
+                        <div class="post-video-container">
+                            ${post.videoUrl ? 
+                                `<video controls>
+                                    <source src="${post.videoUrl}" type="video/mp4">
+                                    Ton navigateur ne supporte pas la vidéo.
+                                </video>` :
+                                `<div class="post-video-placeholder">
+                                    <i class="fas fa-video"></i>
+                                    <span>🎬 Vidéo prête à être lue</span>
+                                    <small style="opacity:0.5;">Upload une vidéo pour voir le lecteur</small>
+                                </div>`
+                            }
+                        </div>
+                    ` : ''}
+                    <div class="post-actions">
+                        <button class="post-action" onclick="likePost('${post.id}')">
+                            <i class="fas fa-heart"></i>
+                            <span>${post.likes || 0}</span>
+                        </button>
+                        <button class="post-action" onclick="toggleComments('${post.id}')">
+                            <i class="fas fa-comment"></i>
+                            <span>${post.comments || 0}</span>
+                        </button>
+                        <button class="post-action">
+                            <i class="fas fa-retweet"></i>
+                            <span>Partager</span>
+                        </button>
+                        <button class="post-action">
+                            <i class="fas fa-bookmark"></i>
+                            <span>Sauvegarder</span>
+                        </button>
+                    </div>
+                    <div class="comments-section" id="comments-${post.id}">
+                        <div id="commentsList-${post.id}"></div>
+                        <div class="comment-input">
+                            <input type="text" id="commentInput-${post.id}" placeholder="Écris un commentaire..." />
+                            <button onclick="addComment('${post.id}')"><i class="fas fa-paper-plane"></i></button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function formatDate(dateStr) {
+            const date = new Date(dateStr);
+            const now = new Date();
+            const diff = now - date;
+            
+            if (diff < 60000) return 'À l\'instant';
+            if (diff < 3600000) return `${Math.floor(diff / 60000)} min`;
+            if (diff < 86400000) return `${Math.floor(diff / 3600000)}h`;
+            if (diff < 604800000) return `${Math.floor(diff / 86400000)}j`;
+            return date.toLocaleDateString('fr-FR');
+        }
+
+        async function toggleComments(postId) {
+            const section = document.getElementById(`comments-${postId}`);
+            section.classList.toggle('show');
+            
+            if (section.classList.contains('show')) {
+                try {
+                    const res = await fetch(`/api/posts/${postId}/comments`);
+                    const comments = await res.json();
+                    const list = document.getElementById(`commentsList-${postId}`);
+                    list.innerHTML = comments.map(c => `
+                        <div class="comment">
+                            <div class="comment-avatar"><i class="fas fa-user"></i></div>
+                            <div class="comment-content">
+                                <div class="comment-author">${c.author}</div>
+                                <div class="comment-text">${c.content}</div>
+                            </div>
+                        </div>
+                    `).join('');
+                } catch (err) {
+                    // Demo comments
+                    const list = document.getElementById(`commentsList-${postId}`);
+                    list.innerHTML = `
+                        <div class="comment">
+                            <div class="comment-avatar"><i class="fas fa-user"></i></div>
+                            <div class="comment-content">
+                                <div class="comment-author">Otaku_Pro</div>
+                                <div class="comment-text">Super publication ! 🔥</div>
+                            </div>
+                        </div>
+                    `;
+                }
+            }
+        }
+
+        async function addComment(postId) {
+            const input = document.getElementById(`commentInput-${postId}`);
+            const content = input.value.trim();
+            if (!content) return;
+
+            try {
+                await fetch(`/api/posts/${postId}/comments`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ author: 'NeoOtaku', content })
+                });
+                input.value = '';
+                toggleComments(postId);
+                // Refresh posts to update comment count
+                fetchPosts();
+            } catch (err) {
+                showNotification('💬 Commentaire ajouté !', 'success');
+                input.value = '';
+            }
+        }
+
+        function updateStats() {
+            document.getElementById('totalPosts').textContent = posts.length;
+            const videoCount = posts.filter(p => p.type === 'video').length;
+            document.getElementById('totalVideos').textContent = videoCount;
+            const totalLikes = posts.reduce((sum, p) => sum + (p.likes || 0), 0);
+            document.getElementById('totalLikes').textContent = totalLikes;
+        }
+
+        function filterPosts(filter, btn) {
+            currentFilter = filter;
+            document.querySelectorAll('.category-btn').forEach(b => b.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+            renderPosts();
+        }
+
+        // =============================================
+        // UI FUNCTIONS
+        // =============================================
+        function showLoading(show) {
+            document.getElementById('loadingSpinner').style.display = show ? 'block' : 'none';
+        }
+
+        function showNotification(message, type = 'success') {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.style.borderColor = type === 'success' ? 'var(--neon-green)' : type === 'warning' ? 'var(--neon-yellow)' : 'var(--neon-pink)';
+            notification.classList.add('show');
+            setTimeout(() => notification.classList.remove('show'), 3000);
+        }
+
+        function scrollToFeed() {
+            document.getElementById('feed').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function openVideoModal() {
+            document.getElementById('videoModal').classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeVideoModal() {
+            document.getElementById('videoModal').classList.remove('show');
+            document.body.style.overflow = '';
+        }
+
+        function onVideoSelected(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            selectedFile = file;
+            
+            const preview = document.getElementById('videoPreview');
+            const player = document.getElementById('videoPreviewPlayer');
+            const url = URL.createObjectURL(file);
+            player.src = url;
+            preview.style.display = 'block';
+            
+            // Update upload area
+            document.getElementById('videoUploadArea').querySelector('p').textContent = file.name;
+        }
+
+        function addTag(tag) {
+            const input = document.getElementById('customTag');
+            const current = input.value.trim();
+            input.value = current ? current + ', ' + tag : tag;
+            input.focus();
+        }
+
+        function toggleMobileMenu() {
+            const navLinks = document.querySelector('.nav-links');
+            navLinks.style.display = navLinks.style.display === 'flex' ? 'none' : 'flex';
+            if (navLinks.style.display === 'flex') {
+                navLinks.style.flexDirection = 'column';
+                navLinks.style.position = 'absolute';
+                navLinks.style.top = '100%';
+                navLinks.style.left = '0';
+                navLinks.style.right = '0';
+                navLinks.style.background = 'rgba(10, 10, 26, 0.95)';
+                navLinks.style.padding = '2rem';
+                navLinks.style.backdropFilter = 'blur(20px)';
+            }
+        }
+
+        // Close modal on escape
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeVideoModal();
+        });
+
+        // Click outside modal to close
+        document.getElementById('videoModal').addEventListener('click', (e) => {
+            if (e.target === document.getElementById('videoModal')) closeVideoModal();
+        });
+
+        // =============================================
+        // INIT
+        // =============================================
+        document.addEventListener('DOMContentLoaded', () => {
+            initThreeJS();
+            fetchPosts();
+            
+            // Re-render on resize for responsive 3D
+            window.addEventListener('resize', () => {
+                // Handled by Three.js resize handler
+            });
+        });
+    </script>
+</body>
+
+</html>
