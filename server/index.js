@@ -16,6 +16,9 @@ const io = new Server(server, { cors: { origin: '*', methods: ['GET', 'POST'] } 
 const PORT = process.env.PORT || 3000;
 const JWT_SECRET = process.env.JWT_SECRET || 'neo-otakus-secret-key-2024-ultimate';
 
+// Active users tracking
+const activeUsers = new Map();
+
 // Middleware
 app.use(cors());
 app.use(express.json({ limit: '50mb' }));
@@ -30,7 +33,6 @@ const avatarsDir = path.join(uploadsDir, 'avatars');
 fs.mkdirSync(videoDir, { recursive: true });
 fs.mkdirSync(imagesDir, { recursive: true });
 fs.mkdirSync(avatarsDir, { recursive: true });
-fs.mkdirSync(path.join(__dirname, '..', 'data'), { recursive: true });
 
 // Multer config
 const storage = multer.diskStorage({
@@ -124,4 +126,425 @@ app.get('/api/users/:id', (req, res) => {
     res.json(user);
 });
 
-app.put('/api/users/profile', auth, upload.single('avatar'), (req, res) =>
+app.put('/api/users/profile', auth, upload.single('avatar'), (req, res) => {
+    const { display_name, bio } = req.body;
+    let avatar = req.file ? `/uploads/avatars/${req.file.filename}` : undefined;
+
+    if (avatar) {
+        db.prepare('UPDATE users SET display_name = COALESCE(?, display_name), bio = COALESCE(?, bio), avatar = ? WHERE id = ?').run(display_name, bio, avatar, req.user.id);
+    } else {
+        db.prepare('UPDATE users SET display_name = COALESCE(?, display_name), bio = COALESCE(?, bio) WHERE id = ?').run(display_name, bio, req.user.id);
+    }
+
+    const user = db.prepare('SELECT id, username, display_name, avatar, bio, role, xp, level FROM users WHERE id = ?').get(req.user.id);
+    res.json(user);
+});
+
+// Follow system
+app.post('/api/users/:id/follow', auth, (req, res) => {
+    if (req.params.id == req.user.id) return res.status(400).json({ error: 'Tu ne peux pas te suivre toi-même' });
+    try {
+        db.prepare('INSERT OR IGNORE INTO follows (follower_id, following_id) VALUES (?, ?)').run(req.user.id, req.params.id);
+        res.json({ success: true });
+    } catch { res.status(400).json({ error: 'Erreur' }); }
+});
+
+app.delete('/api/users/:id/follow', auth, (req, res) => {
+    db.prepare('DELETE FROM follows WHERE follower_id = ? AND following_id = ?').run(req.user.id, req.params.id);
+    res.json({ success: true });
+});
+
+app.get('/api/users/:id/followers', (req, res) => {
+    const followers = db.prepare('SELECT u.id, u.username, u.display_name, u.avatar FROM follows f JOIN users u ON u.id = f.follower_id WHERE f.following_id = ?').all(req.params.id);
+    res.json(followers);
+});
+
+app.get('/api/users/:id/following', (req, res) => {
+    const following = db.prepare('SELECT u.id, u.username, u.display_name, u.avatar FROM follows f JOIN users u ON u.id = f.following_id WHERE f.follower_id = ?').all(req.params.id);
+    res.json(following);
+});
+
+// ============ POSTS ROUTES ============
+app.get('/api/posts', optionalAuth, (req, res) => {
+    const page = parseInt(req.query.page) || 1;
+    const limit = 20;
+    const offset = (page - 1) * limit;
+    const filter = req.query.filter || 'all';
+
+    let posts;
+    if (filter === 'video') {
+        posts = db.prepare("SELECT p.*, u.username, u.display_name, u.avatar FROM posts p JOIN users u ON u.id = p.user_id WHERE p.type = 'video' ORDER BY p.created_at DESC LIMIT ? OFFSET ?").all(limit, offset);
+    } else if (filter === 'trending') {
+        posts = db.prepare('SELECT p.*, u.username, u.display_name, u.avatar FROM posts p JOIN users u ON u.id = p.user_id ORDER BY (p.likes_count * 2 + p.comments_count * 3 + p.shares_count * 5) DESC LIMIT ? OFFSET ?').all(limit, offset);
+    } else {
+        posts = db.prepare('SELECT p.*, u.username, u.display_name, u.avatar FROM posts p JOIN users u ON u.id = p.user_id ORDER BY p.created_at DESC LIMIT ? OFFSET ?').all(limit, offset);
+    }
+
+    // Check if user liked posts
+    if (req.user) {
+        const likedPosts = db.prepare('SELECT post_id FROM likes WHERE user_id = ?').all(req.user.id).map(l => l.post_id);
+        posts = posts.map(p => ({...p, isLiked: likedPosts.includes(p.id) }));
+    }
+
+    const total = db.prepare('SELECT COUNT(*) as count FROM posts').get().count;
+    res.json({ posts, total, page, hasMore: offset + limit < total });
+});
+
+app.post('/api/posts', auth, upload.single('media'), (req, res) => {
+    const { title, content, tags, type } = req.body;
+    if (!title) return res.status(400).json({ error: 'Titre requis' });
+
+    let videoUrl = '';
+    let imageUrl = '';
+    if (req.file) {
+        if (req.file.mimetype.startsWith('video/')) videoUrl = `/uploads/videos/${req.file.filename}`;
+        else imageUrl = `/uploads/images/${req.file.filename}`;
+    }
+
+    const result = db.prepare('INSERT INTO posts (user_id, type, title, content, video_url, image_url, tags) VALUES (?, ?, ?, ?, ?, ?, ?)').run(
+        req.user.id, type || 'text', title, content || '', videoUrl, imageUrl, tags || ''
+    );
+
+    const post = db.prepare('SELECT p.*, u.username, u.display_name, u.avatar FROM posts p JOIN users u ON u.id = p.user_id WHERE p.id = ?').get(result.lastInsertRowid);
+
+    // Add XP
+    db.prepare('UPDATE users SET xp = xp + 10 WHERE id = ?').run(req.user.id);
+
+    io.emit('new-post', post);
+    res.status(201).json(post);
+});
+
+app.post('/api/posts/:id/like', auth, (req, res) => {
+    try {
+        db.prepare('INSERT OR IGNORE INTO likes (user_id, post_id) VALUES (?, ?)').run(req.user.id, req.params.id);
+        const count = db.prepare('SELECT COUNT(*) as count FROM likes WHERE post_id = ?').get(req.params.id).count;
+        db.prepare('UPDATE posts SET likes_count = ? WHERE id = ?').run(count, req.params.id);
+        db.prepare('UPDATE users SET xp = xp + 1 WHERE id = ?').run(req.user.id);
+        res.json({ likes: count });
+    } catch { res.status(400).json({ error: 'Erreur' }); }
+});
+
+app.delete('/api/posts/:id/like', auth, (req, res) => {
+    db.prepare('DELETE FROM likes WHERE user_id = ? AND post_id = ?').run(req.user.id, req.params.id);
+    const count = db.prepare('SELECT COUNT(*) as count FROM likes WHERE post_id = ?').get(req.params.id).count;
+    db.prepare('UPDATE posts SET likes_count = ? WHERE id = ?').run(count, req.params.id);
+    res.json({ likes: count });
+});
+
+app.delete('/api/posts/:id', auth, (req, res) => {
+    const post = db.prepare('SELECT * FROM posts WHERE id = ?').get(req.params.id);
+    if (!post) return res.status(404).json({ error: 'Post non trouvé' });
+    if (post.user_id !== req.user.id && req.user.role !== 'admin') return res.status(403).json({ error: 'Non autorisé' });
+    db.prepare('DELETE FROM posts WHERE id = ?').run(req.params.id);
+    res.json({ success: true });
+});
+
+// ============ COMMENTS ============
+app.get('/api/posts/:id/comments', (req, res) => {
+    const comments = db.prepare('SELECT c.*, u.username, u.display_name, u.avatar FROM comments c JOIN users u ON u.id = c.user_id WHERE c.post_id = ? ORDER BY c.created_at ASC').all(req.params.id);
+    res.json(comments);
+});
+
+app.post('/api/posts/:id/comments', auth, (req, res) => {
+    const { content } = req.body;
+    if (!content) return res.status(400).json({ error: 'Contenu requis' });
+
+    const result = db.prepare('INSERT INTO comments (user_id, post_id, content) VALUES (?, ?, ?)').run(req.user.id, req.params.id, content);
+    const count = db.prepare('SELECT COUNT(*) as count FROM comments WHERE post_id = ?').get(req.params.id).count;
+    db.prepare('UPDATE posts SET comments_count = ? WHERE id = ?').run(count, req.params.id);
+
+    const comment = db.prepare('SELECT c.*, u.username, u.display_name, u.avatar FROM comments c JOIN users u ON u.id = c.user_id WHERE c.id = ?').get(result.lastInsertRowid);
+
+    db.prepare('UPDATE users SET xp = xp + 2 WHERE id = ?').run(req.user.id);
+    io.emit('new-comment', { postId: req.params.id, comment });
+    res.status(201).json(comment);
+});
+
+// ============ MESSAGES (CHAT) ============
+app.get('/api/conversations', auth, (req, res) => {
+    const conversations = db.prepare(`
+    SELECT c.*, u1.username as user1_name, u1.avatar as user1_avatar, u2.username as user2_name, u2.avatar as user2_avatar
+    FROM conversations c
+    JOIN users u1 ON u1.id = c.user1_id
+    JOIN users u2 ON u2.id = c.user2_id
+    WHERE c.user1_id = ? OR c.user2_id = ?
+    ORDER BY c.last_message_at DESC
+  `).all(req.user.id, req.user.id);
+
+    const enriched = conversations.map(c => {
+        const otherUser = c.user1_id === req.user.id ? { id: c.user2_id, username: c.user2_name, avatar: c.user2_avatar } : { id: c.user1_id, username: c.user1_name, avatar: c.user1_avatar };
+        return {...c, otherUser };
+    });
+
+    res.json(enriched);
+});
+
+app.get('/api/conversations/:userId', auth, (req, res) => {
+    const user1 = Math.min(req.user.id, parseInt(req.params.userId));
+    const user2 = Math.max(req.user.id, parseInt(req.params.userId));
+
+    let conv = db.prepare('SELECT * FROM conversations WHERE user1_id = ? AND user2_id = ?').get(user1, user2);
+    if (!conv) {
+        const result = db.prepare('INSERT INTO conversations (user1_id, user2_id) VALUES (?, ?)').run(user1, user2);
+        conv = { id: result.lastInsertRowid, user1_id: user1, user2_id: user2 };
+    }
+
+    const messages = db.prepare('SELECT m.*, u.username, u.avatar FROM messages m JOIN users u ON u.id = m.sender_id WHERE (m.sender_id = ? AND m.receiver_id = ?) OR (m.sender_id = ? AND m.receiver_id = ?) ORDER BY m.created_at ASC LIMIT 50').all(req.user.id, req.params.userId, req.params.userId, req.user.id);
+
+    db.prepare('UPDATE messages SET is_read = 1 WHERE sender_id = ? AND receiver_id = ? AND is_read = 0').run(req.params.userId, req.user.id);
+
+    res.json({ conversation: conv, messages });
+});
+
+app.post('/api/messages', auth, (req, res) => {
+    const { receiver_id, content } = req.body;
+    if (!content) return res.status(400).json({ error: 'Message requis' });
+
+    const result = db.prepare('INSERT INTO messages (sender_id, receiver_id, content) VALUES (?, ?, ?)').run(req.user.id, receiver_id, content);
+
+    const message = db.prepare('SELECT m.*, u.username, u.avatar FROM messages m JOIN users u ON u.id = m.sender_id WHERE m.id = ?').get(result.lastInsertRowid);
+
+    const user1 = Math.min(req.user.id, receiver_id);
+    const user2 = Math.max(req.user.id, receiver_id);
+
+    let conv = db.prepare('SELECT id FROM conversations WHERE user1_id = ? AND user2_id = ?').get(user1, user2);
+    if (conv) {
+        db.prepare('UPDATE conversations SET last_message = ?, last_message_at = CURRENT_TIMESTAMP WHERE id = ?').run(content, conv.id);
+    }
+
+    io.to(`user-${receiver_id}`).emit('new-message', message);
+    io.to(`user-${req.user.id}`).emit('new-message', message);
+
+    res.status(201).json(message);
+});
+
+// ============ SHOP ============
+app.get('/api/products', (req, res) => {
+    const category = req.query.category || '';
+    let products;
+    if (category && category !== 'all') {
+        products = db.prepare('SELECT * FROM products WHERE category = ? ORDER BY is_featured DESC, created_at DESC').all(category);
+    } else {
+        products = db.prepare('SELECT * FROM products ORDER BY is_featured DESC, created_at DESC').all();
+    }
+    res.json(products);
+});
+
+app.get('/api/products/featured', (req, res) => {
+    const products = db.prepare('SELECT * FROM products WHERE is_featured = 1 ORDER BY created_at DESC').all();
+    res.json(products);
+});
+
+app.get('/api/products/:id', (req, res) => {
+    const product = db.prepare('SELECT * FROM products WHERE id = ?').get(req.params.id);
+    if (!product) return res.status(404).json({ error: 'Produit non trouvé' });
+    res.json(product);
+});
+
+// Cart
+app.get('/api/cart', auth, (req, res) => {
+    const items = db.prepare('SELECT c.*, p.name, p.price, p.image_url, p.stock FROM cart c JOIN products p ON p.id = c.product_id WHERE c.user_id = ?').all(req.user.id);
+    res.json(items);
+});
+
+app.post('/api/cart', auth, (req, res) => {
+    const { product_id, quantity } = req.body;
+    const existing = db.prepare('SELECT * FROM cart WHERE user_id = ? AND product_id = ?').get(req.user.id, product_id);
+    if (existing) {
+        db.prepare('UPDATE cart SET quantity = quantity + ? WHERE id = ?').run(quantity || 1, existing.id);
+    } else {
+        db.prepare('INSERT INTO cart (user_id, product_id, quantity) VALUES (?, ?, ?)').run(req.user.id, product_id, quantity || 1);
+    }
+    const items = db.prepare('SELECT c.*, p.name, p.price, p.image_url, p.stock FROM cart c JOIN products p ON p.id = c.product_id WHERE c.user_id = ?').all(req.user.id);
+    res.json(items);
+});
+
+app.put('/api/cart/:id', auth, (req, res) => {
+    const { quantity } = req.body;
+    db.prepare('UPDATE cart SET quantity = ? WHERE id = ? AND user_id = ?').run(quantity, req.params.id, req.user.id);
+    const items = db.prepare('SELECT c.*, p.name, p.price, p.image_url, p.stock FROM cart c JOIN products p ON p.id = c.product_id WHERE c.user_id = ?').all(req.user.id);
+    res.json(items);
+});
+
+app.delete('/api/cart/:id', auth, (req, res) => {
+    db.prepare('DELETE FROM cart WHERE id = ? AND user_id = ?').run(req.params.id, req.user.id);
+    const items = db.prepare('SELECT c.*, p.name, p.price, p.image_url, p.stock FROM cart c JOIN products p ON p.id = c.product_id WHERE c.user_id = ?').all(req.user.id);
+    res.json(items);
+});
+
+// Orders
+app.post('/api/orders', auth, (req, res) => {
+    const cartItems = db.prepare('SELECT c.*, p.price, p.name FROM cart c JOIN products p ON p.id = c.product_id WHERE c.user_id = ?').all(req.user.id);
+    if (cartItems.length === 0) return res.status(400).json({ error: 'Panier vide' });
+
+    const total = cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+    const orderResult = db.prepare('INSERT INTO orders (user_id, total) VALUES (?, ?)').run(req.user.id, total);
+
+    const stmt = db.prepare('INSERT INTO order_items (order_id, product_id, quantity, price) VALUES (?, ?, ?, ?)');
+    for (const item of cartItems) {
+        stmt.run(orderResult.lastInsertRowid, item.product_id, item.quantity, item.price);
+        db.prepare('UPDATE products SET stock = stock - ? WHERE id = ?').run(item.quantity, item.product_id);
+    }
+
+    db.prepare('DELETE FROM cart WHERE user_id = ?').run(req.user.id);
+    db.prepare('UPDATE users SET xp = xp + 50 WHERE id = ?').run(req.user.id);
+
+    res.status(201).json({ id: orderResult.lastInsertRowid, total });
+});
+
+app.get('/api/orders', auth, (req, res) => {
+    const orders = db.prepare('SELECT * FROM orders WHERE user_id = ? ORDER BY created_at DESC').all(req.user.id);
+    const enriched = orders.map(o => {
+        o.items = db.prepare('SELECT oi.*, p.name, p.image_url FROM order_items oi JOIN products p ON p.id = oi.product_id WHERE oi.order_id = ?').all(o.id);
+        return o;
+    });
+    res.json(enriched);
+});
+
+// ============ GAMES ============
+app.get('/api/games/leaderboard/:game', (req, res) => {
+    const scores = db.prepare('SELECT gs.*, u.username, u.display_name, u.avatar FROM game_scores gs JOIN users u ON u.id = gs.user_id WHERE gs.game_type = ? ORDER BY gs.score DESC LIMIT 50').all(req.params.game);
+    res.json(scores);
+});
+
+app.post('/api/games/score', auth, (req, res) => {
+    const { game_type, score, details } = req.body;
+    db.prepare('INSERT INTO game_scores (user_id, game_type, score, details) VALUES (?, ?, ?, ?)').run(req.user.id, game_type, score, details || '');
+    db.prepare('UPDATE users SET xp = xp + ? WHERE id = ?').run(Math.floor(score / 10), req.user.id);
+    res.json({ success: true });
+});
+
+app.get('/api/games/my-scores', auth, (req, res) => {
+    const scores = db.prepare('SELECT * FROM game_scores WHERE user_id = ? ORDER BY created_at DESC').all(req.user.id);
+    res.json(scores);
+});
+
+// ============ MUSIC ============
+app.get('/api/music', (req, res) => {
+    const anime = req.query.anime || '';
+    let tracks;
+    if (anime) {
+        tracks = db.prepare('SELECT * FROM music_library WHERE anime = ? ORDER BY plays_count DESC').all(anime);
+    } else {
+        tracks = db.prepare('SELECT * FROM music_library ORDER BY plays_count DESC').all();
+    }
+    res.json(tracks);
+});
+
+app.get('/api/music/animes', (req, res) => {
+    const animes = db.prepare('SELECT DISTINCT anime FROM music_library').all();
+    res.json(animes.map(a => a.anime));
+});
+
+app.post('/api/music/:id/play', (req, res) => {
+    db.prepare('UPDATE music_library SET plays_count = plays_count + 1 WHERE id = ?').run(req.params.id);
+    res.json({ success: true });
+});
+
+// ============ STATS ============
+app.get('/api/stats', (req, res) => {
+    const totalMembers = db.prepare('SELECT COUNT(*) as count FROM users').get().count;
+    const totalPosts = db.prepare('SELECT COUNT(*) as count FROM posts').get().count;
+    const totalVideos = db.prepare("SELECT COUNT(*) as count FROM posts WHERE type = 'video'").get().count;
+    const totalLikes = db.prepare('SELECT COALESCE(SUM(likes_count), 0) as count FROM posts').get().count;
+    const totalComments = db.prepare('SELECT COUNT(*) as count FROM comments').get().count;
+    const totalProducts = db.prepare('SELECT COUNT(*) as count FROM products').get().count;
+    const totalOrders = db.prepare('SELECT COUNT(*) as count FROM orders').get().count;
+
+    res.json({ totalMembers, totalPosts, totalVideos, totalLikes, totalComments, totalProducts, totalOrders });
+});
+
+// Get XP/Level info
+app.get('/api/users/:id/level', (req, res) => {
+    const user = db.prepare('SELECT xp, level FROM users WHERE id = ?').get(req.params.id);
+    if (!user) return res.status(404).json({ error: 'Utilisateur non trouvé' });
+
+    const nextLevelXp = user.level * 100;
+    const currentLevelXp = (user.level - 1) * 100;
+    const progress = Math.min(100, ((user.xp - currentLevelXp) / (nextLevelXp - currentLevelXp)) * 100);
+
+    res.json({...user, progress: Math.round(progress), nextLevelXp });
+});
+
+// ============ ADMIN ============
+app.get('/api/admin/users', auth, (req, res) => {
+    if (req.user.role !== 'admin') return res.status(403).json({ error: 'Accès réservé admin' });
+    const users = db.prepare('SELECT id, username, email, display_name, role, xp, level, created_at FROM users ORDER BY created_at DESC').all();
+    res.json(users);
+});
+
+app.put('/api/admin/users/:id/role', auth, (req, res) => {
+    if (req.user.role !== 'admin') return res.status(403).json({ error: 'Accès réservé admin' });
+    const { role } = req.body;
+    db.prepare('UPDATE users SET role = ? WHERE id = ?').run(role, req.params.id);
+    res.json({ success: true });
+});
+
+app.delete('/api/admin/posts/:id', auth, (req, res) => {
+    if (req.user.role !== 'admin') return res.status(403).json({ error: 'Accès réservé admin' });
+    db.prepare('DELETE FROM posts WHERE id = ?').run(req.params.id);
+    res.json({ success: true });
+});
+
+app.post('/api/admin/products', auth, upload.single('image'), (req, res) => {
+    if (req.user.role !== 'admin') return res.status(403).json({ error: 'Accès réservé admin' });
+    const { name, description, price, category, stock, is_featured } = req.body;
+    const imageUrl = req.file ? `/uploads/images/${req.file.filename}` : '';
+
+    db.prepare('INSERT INTO products (name, description, price, category, image_url, stock, is_featured) VALUES (?, ?, ?, ?, ?, ?, ?)').run(
+        name, description, parseFloat(price), category, imageUrl, parseInt(stock), is_featured ? 1 : 0
+    );
+    res.json({ success: true });
+});
+
+app.delete('/api/admin/products/:id', auth, (req, res) => {
+    if (req.user.role !== 'admin') return res.status(403).json({ error: 'Accès réservé admin' });
+    db.prepare('DELETE FROM products WHERE id = ?').run(req.params.id);
+    res.json({ success: true });
+});
+
+// ============ GLOBAL ERROR HANDLER ============
+app.use((err, req, res, next) => {
+    console.error('❌ Erreur:', err.message || err);
+    const status = err.status || 500;
+    res.status(status).json({
+        error: err.message || 'Erreur interne du serveur',
+        ...(process.env.NODE_ENV === 'development' && { stack: err.stack })
+    });
+});
+
+// ============ SOCKET.IO ============
+io.on('connection', (socket) => {
+    console.log('🔌 Client connecté:', socket.id);
+
+    socket.on('join', (userId) => {
+        socket.join(`user-${userId}`);
+        console.log(`👤 User ${userId} joined room`);
+    });
+
+    socket.on('typing', ({ receiverId, isTyping }) => {
+        socket.to(`user-${receiverId}`).emit('user-typing', { userId: socket.userId, isTyping });
+    });
+
+    socket.on('disconnect', () => {
+        console.log('🔌 Client déconnecté:', socket.id);
+    });
+});
+
+// ============ SPA FALLBACK ============
+app.get('*', (req, res) => {
+    res.sendFile(path.join(__dirname, '..', 'public', 'index.html'));
+});
+
+// ============ START ============
+server.listen(PORT, '0.0.0.0', () => {
+    console.log(`
+╔══════════════════════════════════════════╗
+║       🚀 NEO OTAKUS V2.0 EN LIGNE       ║
+╠══════════════════════════════════════════╣
+║  📍 http://localhost:${PORT}               ║
+║  🔐 Admin: AdminOtaku / admin123        ║
+║  📦 SQLite • Socket.IO • JWT Auth       ║
+╚══════════════════════════════════════════╝
+  `);
+});
