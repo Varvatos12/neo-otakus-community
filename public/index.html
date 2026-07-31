@@ -3355,7 +3355,7 @@
                 }
             });
             socket.on('new-message', (msg) => {
-                if (chatPartnerId && (msg.sender_id === chatPartnerId || msg.sender_id === currentUser ? .id)) {
+                if (chatPartnerId && (msg.sender_id === chatPartnerId || (currentUser && msg.sender_id === currentUser.id))) {
                     appendMessage(msg);
                 }
                 loadConversations();
@@ -3367,7 +3367,7 @@
                 if (data.totalMembers) statsData.totalMembers = data.totalMembers;
                 updateStatsUI();
             });
-            if (currentUser ? .id) socket.emit('join', currentUser.id);
+            if (currentUser && currentUser.id) socket.emit('join', currentUser.id);
         }
 
         function toggleMobileMenu() {
@@ -4631,8 +4631,7 @@
         document.getElementById('videoModal').addEventListener('click', (e) => {
             if (e.target === document.getElementById('videoModal')) closeVideoModal();
         });
-
-</script>
+    </script>
 </body>
 
 </html>
