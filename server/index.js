@@ -933,32 +933,60 @@ app.post('/api/notifications/read', auth, (req, res) => {
 });
 
 // ============ OTAKU CARDS ============
+function computeCardStats(userId) {
+    const posts = db.prepare('SELECT COUNT(*) AS c FROM posts WHERE user_id = ?').get(userId).c;
+    const comments = db.prepare('SELECT COUNT(*) AS c FROM comments WHERE user_id = ?').get(userId).c;
+    const likesReceived = db.prepare('SELECT COUNT(*) AS c FROM likes l JOIN posts p ON p.id = l.post_id WHERE p.user_id = ?').get(userId).c;
+    const favs = db.prepare('SELECT COUNT(*) AS c FROM favorites WHERE user_id = ?').get(userId).c;
+    const games = db.prepare('SELECT COALESCE(SUM(score),0) AS s FROM game_scores WHERE user_id = ?').get(userId).s;
+    const followers = db.prepare('SELECT COUNT(*) AS c FROM follows WHERE following_id = ?').get(userId).c;
+    return {
+        power: Math.min(100, posts * 5 + comments * 2 + Math.floor(likesReceived / 2)),
+        speed: Math.min(100, Math.floor(games / 10)),
+        skill: Math.min(100, favs * 2 + followers * 3)
+    };
+}
+
 app.get('/api/cards/me', auth, (req, res) => {
     const card = db.prepare('SELECT * FROM otaku_cards WHERE user_id = ?').get(req.user.id);
-    const user = db.prepare('SELECT username, display_name, avatar, level, xp FROM users WHERE id = ?').get(req.user.id);
+    const user = db.prepare('SELECT username, display_name, avatar, level, xp, role FROM users WHERE id = ?').get(req.user.id);
+    if (card && user && user.role !== 'admin') {
+        const s = computeCardStats(req.user.id);
+        card.power = s.power; card.speed = s.speed; card.skill = s.skill;
+    }
     res.json({ card: card || null, user });
 });
 
 app.post('/api/cards', auth, (req, res) => {
     const { template, display_name, avatar, favorite_anime, bio, quote, power, speed, skill, level } = req.body;
-    const user = db.prepare('SELECT level, xp FROM users WHERE id = ?').get(req.user.id);
+    const user = db.prepare('SELECT level, xp, role FROM users WHERE id = ?').get(req.user.id);
     const lvl = level || (user ? user.level : 1);
+    const isAdmin = user && user.role === 'admin';
+    let p = power || 0, s = speed || 0, sk = skill || 0;
+    if (!isAdmin) {
+        const cs = computeCardStats(req.user.id);
+        p = cs.power; s = cs.speed; sk = cs.skill;
+    }
     const existing = db.prepare('SELECT user_id FROM otaku_cards WHERE user_id = ?').get(req.user.id);
     if (existing) {
         db.prepare(`UPDATE otaku_cards SET template=?, display_name=?, avatar=?, favorite_anime=?, bio=?, quote=?, power=?, speed=?, skill=?, level=?, updated_at=CURRENT_TIMESTAMP WHERE user_id=?`)
-            .run(template || 'spotlight', display_name || '', avatar || '', favorite_anime || '', bio || '', quote || '', power || 50, speed || 50, skill || 50, lvl, req.user.id);
+            .run(template || 'spotlight', display_name || '', avatar || '', favorite_anime || '', bio || '', quote || '', p, s, sk, lvl, req.user.id);
     } else {
         db.prepare(`INSERT INTO otaku_cards (user_id, template, display_name, avatar, favorite_anime, bio, quote, power, speed, skill, level) VALUES (?,?,?,?,?,?,?,?,?,?,?)`)
-            .run(req.user.id, template || 'spotlight', display_name || '', avatar || '', favorite_anime || '', bio || '', quote || '', power || 50, speed || 50, skill || 50, lvl);
+            .run(req.user.id, template || 'spotlight', display_name || '', avatar || '', favorite_anime || '', bio || '', quote || '', p, s, sk, lvl);
     }
     const card = db.prepare('SELECT * FROM otaku_cards WHERE user_id = ?').get(req.user.id);
     res.json({ success: true, card });
 });
 
 app.get('/api/cards/:username', optionalAuth, (req, res) => {
-    const user = db.prepare('SELECT id, username, display_name, avatar, level, xp, bio FROM users WHERE username = ?').get(req.params.username);
+    const user = db.prepare('SELECT id, username, display_name, avatar, level, xp, bio, role FROM users WHERE username = ?').get(req.params.username);
     if (!user) return res.status(404).json({ error: 'Utilisateur introuvable' });
     const card = db.prepare('SELECT * FROM otaku_cards WHERE user_id = ?').get(user.id);
+    if (card && user.role !== 'admin') {
+        const s = computeCardStats(user.id);
+        card.power = s.power; card.speed = s.speed; card.skill = s.skill;
+    }
     res.json({ user, card: card || null });
 });
 

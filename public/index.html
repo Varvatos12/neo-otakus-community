@@ -4969,6 +4969,11 @@
                 document.getElementById('cardAvatar').value = currentUser.avatar || '';
             }
             const lvl = (user && user.level) || (currentUser && currentUser.level) || 1;
+            const statsGroup = document.getElementById('cardStatsGroup');
+            if (statsGroup) statsGroup.style.display = (currentUser && currentUser.role === 'admin') ? '' : 'none';
+            if (!(currentUser && currentUser.role === 'admin')) {
+                ['cardPower','cardSpeed','cardSkill'].forEach(id => { const el = document.getElementById(id); if (el) el.value = 0; });
+            }
             // store level for save
             const form = document.getElementById('cardPreview');
             if (form) form.dataset.level = lvl;
@@ -4990,9 +4995,9 @@
                 favorite_anime: (document.getElementById('cardAnime') || {}).value || '',
                 bio: (document.getElementById('cardBio') || {}).value || '',
                 quote: (document.getElementById('cardQuote') || {}).value || '',
-                power: parseInt((document.getElementById('cardPower') || {}).value) || 50,
-                speed: parseInt((document.getElementById('cardSpeed') || {}).value) || 50,
-                skill: parseInt((document.getElementById('cardSkill') || {}).value) || 50,
+                power: parseInt((document.getElementById('cardPower') || {}).value) || 0,
+                speed: parseInt((document.getElementById('cardSpeed') || {}).value) || 0,
+                skill: parseInt((document.getElementById('cardSkill') || {}).value) || 0,
                 level: parseInt((document.getElementById('cardPreview') || {}).dataset.level) || (currentUser && currentUser.level) || 1
             };
         }
@@ -5449,7 +5454,7 @@
                         <div class="form-group"><label>Anime favori</label><input id="cardAnime" maxlength="60" placeholder="Ex: Naruto" oninput="updateCardPreview()"></div>
                         <div class="form-group"><label>Bio courte</label><textarea id="cardBio" rows="2" maxlength="120" oninput="updateCardPreview()"></textarea></div>
                         <div class="form-group"><label>Citation</label><input id="cardQuote" maxlength="80" placeholder="Ta phrase" oninput="updateCardPreview()"></div>
-                        <div class="form-group"><label>Stats (0-100)</label>
+                        <div class="form-group" id="cardStatsGroup"><label>Stats (admin)</label>
                             <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:.5rem;">
                                 <input id="cardPower" type="number" min="0" max="100" placeholder="Puissance" oninput="updateCardPreview()">
                                 <input id="cardSpeed" type="number" min="0" max="100" placeholder="Vitesse" oninput="updateCardPreview()">
