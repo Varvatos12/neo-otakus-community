@@ -5030,88 +5030,106 @@
             const lvl = c.level || 1;
             const tpl = c.template || 'spotlight';
             const accent = tpl === 'power' ? '#ff5f95' : tpl === 'fan' ? '#a56bff' : tpl === 'scene' ? '#ffb23f' : tpl === 'showcase' ? '#00e5ff' : '#a56bff';
-            const power = c.power || 50; const speed = c.speed || 50; const skill = c.skill || 50;
-            const decor = `<div style="position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 18px,${accent}12 18px 19px),repeating-linear-gradient(90deg,transparent 0 18px,${accent}12 18px 19px);pointer-events:none;"></div><div style="position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,${accent}33 45%,transparent 60%);pointer-events:none;"></div><div style="position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.03) 0 1px,transparent 1px 3px);pointer-events:none;opacity:.6;"></div>`;
-            const shell = (inner) => `<div style="width:340px;height:210px;border-radius:16px;position:relative;overflow:hidden;color:#fff;font-family:'Rajdhani',sans-serif;box-shadow:0 14px 40px rgba(0,0,0,.55),0 0 24px ${accent}55;border:1px solid ${accent}88;background:linear-gradient(135deg,#0a0a1f,#1a1a3e);">${decor}${inner}<div style="position:absolute;top:6px;right:8px;font-size:.55rem;letter-spacing:.2em;color:${accent};opacity:.7;">NEO OTAKUS</div><div style="position:absolute;bottom:6px;right:8px;font-size:.5rem;opacity:.5;">#${lvl.toString().padStart(3,'0')}</div></div>`;
+            const power = c.power || 0; const speed = c.speed || 0; const skill = c.skill || 0;
+            const decor = `<div style="position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 18px,${accent}12 18px 19px),repeating-linear-gradient(90deg,transparent 0 18px,${accent}12 18px 19px);pointer-events:none;"></div><div style="position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,${accent}33 45%,transparent 60%);pointer-events:none;"></div>`;
+            const shell = (inner) => `<div style="width:340px;height:210px;border-radius:16px;position:relative;overflow:hidden;color:#fff;font-family:'Rajdhani',sans-serif;box-shadow:0 14px 40px rgba(0,0,0,.55),0 0 24px ${accent}55;border:1px solid ${accent}88;background:linear-gradient(135deg,#0a0a1f,#1a1a3e);">${decor}${inner}<div style="position:absolute;top:6px;right:8px;font-size:.55rem;letter-spacing:.2em;color:${accent};opacity:.7;">NEO OTAKUS</div></div>`;
 
+            let front = '';
             if (tpl === 'power') {
-                return shell(`
-                    <div style="position:relative;z-index:2;display:grid;grid-template-columns:95px 1fr;gap:.7rem;padding:1rem;height:100%;box-sizing:border-box;">
-                        <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4rem;">
-                            <img src="${avatar}" style="width:84px;height:84px;border-radius:50%;border:3px solid ${accent};object-fit:cover;box-shadow:0 0 18px ${accent}88;">
-                            <div style="background:${accent};color:#000;font-size:.65rem;font-weight:700;padding:.15rem .5rem;border-radius:6px;">LV.${lvl}</div>
+                front = shell(`<div style="position:relative;z-index:2;display:grid;grid-template-columns:95px 1fr;gap:.7rem;padding:1rem;height:100%;box-sizing:border-box;">
+                    <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4rem;">
+                        <img src="${avatar}" style="width:84px;height:84px;border-radius:50%;border:3px solid ${accent};object-fit:cover;box-shadow:0 0 18px ${accent}88;">
+                        <div style="background:${accent};color:#000;font-size:.65rem;font-weight:700;padding:.15rem .5rem;border-radius:6px;">LV.${lvl}</div>
+                    </div>
+                    <div style="display:flex;flex-direction:column;justify-content:space-between;min-width:0;">
+                        <div><div style="font-size:1.15rem;font-weight:700;">${name}</div><div style="font-size:.7rem;color:${accent};">${anime || 'Anime fan'} • POWER</div></div>
+                        <div style="font-size:.68rem;">
+                            <div style="display:flex;justify-content:space-between;"><span>PWR</span><span>${power}</span></div><div style="height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden;"><div style="width:${power}%;height:100%;background:${accent};"></div></div>
+                            <div style="display:flex;justify-content:space-between;margin-top:.25rem;"><span>SPD</span><span>${speed}</span></div><div style="height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden;"><div style="width:${speed}%;height:100%;background:#38bdf8;"></div></div>
+                            <div style="display:flex;justify-content:space-between;margin-top:.25rem;"><span>SKL</span><span>${skill}</span></div><div style="height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden;"><div style="width:${skill}%;height:100%;background:#a56bff;"></div></div>
                         </div>
-                        <div style="display:flex;flex-direction:column;justify-content:space-between;min-width:0;">
-                            <div><div style="font-size:1.15rem;font-weight:700;">${name}</div><div style="font-size:.7rem;color:${accent};">${anime || 'Anime fan'} • POWER CARD</div></div>
-                            <div style="font-size:.68rem;">
-                                <div style="display:flex;justify-content:space-between;"><span>PWR</span><span>${power}</span></div><div style="height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden;"><div style="width:${power}%;height:100%;background:${accent};"></div></div>
-                                <div style="display:flex;justify-content:space-between;margin-top:.25rem;"><span>SPD</span><span>${speed}</span></div><div style="height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden;"><div style="width:${speed}%;height:100%;background:#38bdf8;"></div></div>
-                                <div style="display:flex;justify-content:space-between;margin-top:.25rem;"><span>SKL</span><span>${skill}</span></div><div style="height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden;"><div style="width:${skill}%;height:100%;background:#a56bff;"></div></div>
-                            </div>
-                            <div style="font-size:.65rem;font-style:italic;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">“${quote}”</div>
-                        </div>
-                    </div>`);
-            }
-
-            if (tpl === 'fan') {
-                return shell(`
-                    <div style="position:relative;z-index:2;padding:1rem;height:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:.5rem;">
-                        <div style="display:flex;align-items:center;gap:.7rem;">
-                            <img src="${avatar}" style="width:64px;height:64px;border-radius:50%;border:3px solid ${accent};object-fit:cover;box-shadow:0 0 14px ${accent}88;">
-                            <div style="min-width:0;">
-                                <div style="font-size:1.3rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${name}</div>
-                                <div style="font-size:.75rem;color:${accent};">${anime || 'Anime fan'} • FAN CARD</div>
-                            </div>
-                            <div style="margin-left:auto;font-size:.7rem;opacity:.8;">${'★'.repeat(Math.min(lvl,5))}</div>
-                        </div>
-                        <div style="font-size:.72rem;opacity:.85;line-height:1.3;flex:1;overflow:hidden;">${bio}</div>
                         <div style="font-size:.65rem;font-style:italic;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">“${quote}”</div>
-                    </div>`);
-            }
-
-            if (tpl === 'scene') {
-                return `<div style="width:340px;height:210px;border-radius:16px;position:relative;overflow:hidden;color:#fff;font-family:'Rajdhani',sans-serif;box-shadow:0 14px 40px rgba(0,0,0,.55),0 0 24px ${accent}55;border:1px solid ${accent}88;background:#000;">
+                    </div>
+                </div>`);
+            } else if (tpl === 'fan') {
+                front = shell(`<div style="position:relative;z-index:2;padding:1rem;height:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:.5rem;">
+                    <div style="display:flex;align-items:center;gap:.7rem;">
+                        <img src="${avatar}" style="width:64px;height:64px;border-radius:50%;border:3px solid ${accent};object-fit:cover;box-shadow:0 0 14px ${accent}88;">
+                        <div style="min-width:0;">
+                            <div style="font-size:1.3rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${name}</div>
+                            <div style="font-size:.75rem;color:${accent};">${anime || 'Anime fan'} • FAN</div>
+                        </div>
+                        <div style="margin-left:auto;font-size:.7rem;opacity:.8;">${'★'.repeat(Math.min(lvl,5))}</div>
+                    </div>
+                    <div style="font-size:.72rem;opacity:.85;line-height:1.3;flex:1;overflow:hidden;">${bio}</div>
+                    <div style="font-size:.65rem;font-style:italic;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">“${quote}”</div>
+                </div>`);
+            } else if (tpl === 'scene') {
+                front = `<div style="width:340px;height:210px;border-radius:16px;position:relative;overflow:hidden;color:#fff;font-family:'Rajdhani',sans-serif;box-shadow:0 14px 40px rgba(0,0,0,.55),0 0 24px ${accent}55;border:1px solid ${accent}88;background:#000;">
                     <img src="${avatar}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.55) saturate(1.2);">
                     <div style="position:absolute;inset:0;background:linear-gradient(180deg,transparent 20%,rgba(0,0,0,.85) 100%);"></div>
-                    <div style="position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.03) 0 1px,transparent 1px 3px);opacity:.5;pointer-events:none;"></div>
                     <div style="position:absolute;bottom:0;left:0;right:0;padding:1rem;z-index:2;">
                         <div style="font-size:1.2rem;font-weight:700;">${name}</div>
-                        <div style="font-size:.75rem;color:${accent};">${anime || 'Anime fan'} • SCENE CARD • LV.${lvl}</div>
+                        <div style="font-size:.75rem;color:${accent};">${anime || 'Anime fan'} • SCENE • LV.${lvl}</div>
                         <div style="font-size:.7rem;opacity:.85;margin-top:.3rem;line-height:1.2;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;">${bio}</div>
                         <div style="font-size:.65rem;font-style:italic;opacity:.8;margin-top:.3rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">“${quote}”</div>
                     </div>
                     <div style="position:absolute;top:6px;right:8px;font-size:.55rem;letter-spacing:.2em;color:${accent};opacity:.8;z-index:2;">NEO OTAKUS</div>
-                    <div style="position:absolute;bottom:6px;right:8px;font-size:.5rem;opacity:.6;z-index:2;">#${lvl.toString().padStart(3,'0')}</div>
                 </div>`;
+            } else if (tpl === 'showcase') {
+                front = shell(`<div style="position:relative;z-index:2;padding:1rem;height:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4rem;text-align:center;">
+                    <div style="font-size:.6rem;letter-spacing:.25em;color:${accent};">COLLECTOR SHOWCASE</div>
+                    <img src="${avatar}" style="width:78px;height:78px;border-radius:10px;border:2px solid ${accent};object-fit:cover;box-shadow:0 0 16px ${accent}88;">
+                    <div style="font-size:1.15rem;font-weight:700;">${name}</div>
+                    <div style="font-size:.7rem;color:${accent};">${anime || 'Anime fan'}</div>
+                    <div style="font-size:.65rem;opacity:.75;">Niveau ${lvl}</div>
+                    <div style="font-size:.62rem;font-style:italic;opacity:.8;max-width:280px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">“${quote}”</div>
+                </div>`);
+            } else {
+                front = shell(`<div style="position:relative;z-index:2;display:grid;grid-template-columns:95px 1fr;gap:.7rem;padding:1rem;height:100%;box-sizing:border-box;">
+                    <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4rem;">
+                        <img src="${avatar}" style="width:84px;height:84px;border-radius:12px;border:2px solid ${accent};object-fit:cover;box-shadow:0 0 18px ${accent}88;">
+                        <div style="background:${accent};color:#000;font-size:.65rem;font-weight:700;padding:.15rem .5rem;border-radius:6px;">LV.${lvl}</div>
+                        <div style="font-size:.55rem;letter-spacing:.15em;color:${accent};">OTAKU ID</div>
+                    </div>
+                    <div style="display:flex;flex-direction:column;justify-content:space-between;min-width:0;">
+                        <div><div style="font-size:1.15rem;font-weight:700;">${name}</div><div style="font-size:.7rem;color:${accent};">${anime || 'Anime fan'}</div></div>
+                        <div style="font-size:.7rem;opacity:.85;line-height:1.2;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;">${bio}</div>
+                        <div style="font-size:.65rem;opacity:.75;">${'★'.repeat(Math.min(lvl,5))} <span style="opacity:.6;">${'☆'.repeat(Math.max(0,5-Math.min(lvl,5)))}</span></div>
+                        <div style="font-size:.65rem;font-style:italic;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">“${quote}”</div>
+                    </div>
+                </div>`);
             }
 
-            if (tpl === 'showcase') {
-                return shell(`
-                    <div style="position:relative;z-index:2;padding:1rem;height:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4rem;text-align:center;">
-                        <div style="font-size:.6rem;letter-spacing:.25em;color:${accent};">COLLECTOR SHOWCASE</div>
-                        <img src="${avatar}" style="width:78px;height:78px;border-radius:10px;border:2px solid ${accent};object-fit:cover;box-shadow:0 0 16px ${accent}88;">
-                        <div style="font-size:1.15rem;font-weight:700;">${name}</div>
-                        <div style="font-size:.7rem;color:${accent};">${anime || 'Anime fan'}</div>
-                        <div style="font-size:.65rem;opacity:.75;">Niveau ${lvl} • #${lvl.toString().padStart(3,'0')}</div>
-                        <div style="font-size:.62rem;font-style:italic;opacity:.8;max-width:280px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">“${quote}”</div>
-                    </div>`);
-            }
+            const back = `<div style="width:340px;height:210px;border-radius:16px;position:relative;overflow:hidden;color:#fff;font-family:'Rajdhani',sans-serif;box-shadow:0 14px 40px rgba(0,0,0,.55),0 0 24px ${accent}55;border:1px solid ${accent}88;background:linear-gradient(135deg,#0a0a1f,#1a1a3e);box-sizing:border-box;padding:1rem;">
+                ${decor}
+                <div style="position:relative;z-index:2;display:flex;flex-direction:column;height:100%;justify-content:space-between;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                        <div style="font-size:1rem;font-weight:700;letter-spacing:.12em;">NEO OTAKUS</div>
+                        <div style="width:52px;height:52px;border-radius:50%;border:2px solid #ff4d4d;display:flex;align-items:center;justify-content:center;font-size:.55rem;color:#ff4d4d;font-weight:700;text-align:center;line-height:1.1;background:rgba(255,77,77,.08);">NEO<br>OTAKU<br>SEAL</div>
+                    </div>
+                    <div style="font-size:.72rem;line-height:1.5;">
+                        <div><b>Nom:</b> ${name}</div>
+                        <div><b>Niveau:</b> ${lvl}</div>
+                        <div><b>Anime:</b> ${anime || '-'}</div>
+                        <div><b>ID:</b> #${lvl.toString().padStart(3,'0')}</div>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:.5rem;">
+                        <div style="font-size:.62rem;opacity:.7;max-width:180px;">Carte officielle Neo Otakus. Conserve-la précieusement.</div>
+                        <div style="text-align:right;">
+                            <div style="font-size:.58rem;opacity:.6;">Signature</div>
+                            <div style="border-bottom:1px solid rgba(255,255,255,.4);width:90px;height:16px;font-family:cursive;font-size:.75rem;color:${accent};line-height:16px;">Neo Otaku</div>
+                        </div>
+                    </div>
+                </div>
+            </div>`;
 
-            // spotlight default
-            return shell(`
-                    <div style="position:relative;z-index:2;display:grid;grid-template-columns:95px 1fr;gap:.7rem;padding:1rem;height:100%;box-sizing:border-box;">
-                        <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4rem;">
-                            <img src="${avatar}" style="width:84px;height:84px;border-radius:12px;border:2px solid ${accent};object-fit:cover;box-shadow:0 0 18px ${accent}88;">
-                            <div style="background:${accent};color:#000;font-size:.65rem;font-weight:700;padding:.15rem .5rem;border-radius:6px;">LV.${lvl}</div>
-                            <div style="font-size:.55rem;letter-spacing:.15em;color:${accent};">OTAKU ID</div>
-                        </div>
-                        <div style="display:flex;flex-direction:column;justify-content:space-between;min-width:0;">
-                            <div><div style="font-size:1.15rem;font-weight:700;">${name}</div><div style="font-size:.7rem;color:${accent};">${anime || 'Anime fan'}</div></div>
-                            <div style="font-size:.7rem;opacity:.85;line-height:1.2;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;">${bio}</div>
-                            <div style="font-size:.65rem;opacity:.75;">${'★'.repeat(Math.min(lvl,5))} <span style="opacity:.6;">${'☆'.repeat(Math.max(0,5-Math.min(lvl,5)))}</span></div>
-                            <div style="font-size:.65rem;font-style:italic;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">“${quote}”</div>
-                        </div>
-                    </div>`);
+            return `<div style="width:340px;height:210px;perspective:1000px;cursor:pointer;" onclick="const i=this.querySelector('.neo-card-inner'); i.style.transform = i.style.transform==='rotateY(180deg)' ? 'rotateY(0deg)' : 'rotateY(180deg)';">
+                <div class="neo-card-inner" style="position:relative;width:100%;height:100%;transition:transform .6s;transform-style:preserve-3d;">
+                    <div style="position:absolute;inset:0;backface-visibility:hidden;">${front}</div>
+                    <div style="position:absolute;inset:0;backface-visibility:hidden;transform:rotateY(180deg);">${back}</div>
+                </div>
+            </div>`;
         }
 
         async function loadProfileOtakuCard() {
