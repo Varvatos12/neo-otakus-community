@@ -101,11 +101,33 @@ app.post('/api/auth/login', (req, res) => {
     if (!user || !bcrypt.compareSync(password, user.password)) return res.status(401).json({ error: 'Identifiants incorrects' });
     db.prepare('UPDATE users SET last_seen = CURRENT_TIMESTAMP WHERE id = ?').run(user.id);
     const token = jwt.sign({ id: user.id, username: user.username, role: user.role }, JWT_SECRET, { expiresIn: '7d' });
-    res.json({ user: { id: user.id, username: user.username, email: user.email, display_name: user.display_name, avatar: user.avatar, bio: user.bio, role: user.role, xp: user.xp, level: user.level }, token });
+    res.json({ user: { id: user.id, username: user.username, email: user.email, display_name: user.display_name, avatar: user.avatar, bio: user.bio, role: user.role, xp: user.xp, level: user.level, preferences: parsePreferences(user.preferences) }, token });
 });
 
+const PREF_ALLOWED = {
+    theme: ['sakura', 'ocean', 'sunset', 'matcha'],
+    font: ['default', 'rounded', 'kawaii', 'tech'],
+    letter_style: ['normal', 'spaced', 'caps'],
+    text_size: ['small', 'normal', 'large']
+};
+const PREF_DEFAULTS = { theme: 'sakura', font: 'default', letter_style: 'normal', text_size: 'normal' };
+
+function parsePreferences(raw) {
+    let parsed = {};
+    try { parsed = JSON.parse(raw || '{}'); } catch (e) { parsed = {}; }
+    const clean = { ...PREF_DEFAULTS };
+    if (parsed && typeof parsed === 'object') {
+        for (const key of Object.keys(PREF_ALLOWED)) {
+            if (PREF_ALLOWED[key].includes(parsed[key])) clean[key] = parsed[key];
+        }
+    }
+    return clean;
+}
+
 app.get('/api/auth/me', auth, (req, res) => {
-    const user = db.prepare('SELECT id, username, email, display_name, avatar, banner, bio, role, xp, level, created_at FROM users WHERE id = ?').get(req.user.id);
+    const user = db.prepare('SELECT id, username, email, display_name, avatar, banner, bio, role, xp, level, preferences, created_at FROM users WHERE id = ?').get(req.user.id);
+    if (!user) return res.status(404).json({ error: 'Utilisateur non trouvé' });
+    user.preferences = parsePreferences(user.preferences);
     res.json(user);
 });
 
@@ -130,8 +152,16 @@ app.get('/api/users/:id', (req, res) => {
 });
 
 app.put('/api/users/profile', auth, upload.single('avatar'), (req, res) => {
-    const { display_name, bio } = req.body;
+    const { display_name, bio, email } = req.body;
     let avatar = req.file ? `/uploads/avatars/${req.file.filename}` : undefined;
+
+    if (email !== undefined) {
+        const cleanEmail = String(email).trim();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) return res.status(400).json({ error: 'Email invalide' });
+        const taken = db.prepare('SELECT id FROM users WHERE email = ? AND id != ?').get(cleanEmail, req.user.id);
+        if (taken) return res.status(400).json({ error: 'Email déjà utilisé' });
+        db.prepare('UPDATE users SET email = ? WHERE id = ?').run(cleanEmail, req.user.id);
+    }
 
     if (avatar) {
         db.prepare('UPDATE users SET display_name = COALESCE(?, display_name), bio = COALESCE(?, bio), avatar = ? WHERE id = ?').run(display_name, bio, avatar, req.user.id);
@@ -139,8 +169,28 @@ app.put('/api/users/profile', auth, upload.single('avatar'), (req, res) => {
         db.prepare('UPDATE users SET display_name = COALESCE(?, display_name), bio = COALESCE(?, bio) WHERE id = ?').run(display_name, bio, req.user.id);
     }
 
-    const user = db.prepare('SELECT id, username, display_name, avatar, bio, role, xp, level FROM users WHERE id = ?').get(req.user.id);
+    const user = db.prepare('SELECT id, username, display_name, avatar, bio, email, role, xp, level FROM users WHERE id = ?').get(req.user.id);
     res.json(user);
+});
+
+// ============ ACCOUNT SETTINGS (PANEL UTILISATEUR) ============
+app.put('/api/account/preferences', auth, (req, res) => {
+    const prefs = parsePreferences(JSON.stringify(req.body || {}));
+    db.prepare('UPDATE users SET preferences = ? WHERE id = ?').run(JSON.stringify(prefs), req.user.id);
+    res.json({ preferences: prefs });
+});
+
+app.put('/api/account/password', auth, (req, res) => {
+    const { current_password, new_password } = req.body || {};
+    if (!current_password || !new_password) return res.status(400).json({ error: 'Tous les champs sont requis' });
+    if (String(new_password).length < 6) return res.status(400).json({ error: 'Mot de passe trop court (min 6)' });
+    const user = db.prepare('SELECT password FROM users WHERE id = ?').get(req.user.id);
+    if (!user || !bcrypt.compareSync(String(current_password), user.password)) {
+        return res.status(400).json({ error: 'Mot de passe actuel incorrect' });
+    }
+    const hash = bcrypt.hashSync(String(new_password), 10);
+    db.prepare('UPDATE users SET password = ? WHERE id = ?').run(hash, req.user.id);
+    res.json({ success: true });
 });
 
 // Follow system

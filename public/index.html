@@ -3495,6 +3495,157 @@
             .chat-input-area { gap: 0.35rem; padding: 0.7rem; }
             .chat-input-area .chat-icon-btn { width: 36px; height: 36px; }
         }
+
+        /* ---------- MON COMPTE : PANEL UTILISATEUR ---------- */
+        .account-layout { display: grid; grid-template-columns: 280px 1fr; gap: 1.2rem; align-items: start; }
+        .account-card {
+            border-radius: 20px; border: 1px solid rgba(255, 178, 63, 0.18); padding: 1.3rem;
+            background: linear-gradient(160deg, rgba(34, 19, 58, 0.88), rgba(16, 9, 30, 0.92));
+            box-shadow: 0 12px 34px rgba(0, 0, 0, 0.32);
+            -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+        }
+        .account-avatar-card { display: flex; flex-direction: column; align-items: center; text-align: center; }
+        .account-avatar {
+            width: 110px; height: 110px; border-radius: 50%; object-fit: cover;
+            border: 3px solid var(--sakura); box-shadow: 0 0 24px rgba(255, 95, 149, 0.35);
+        }
+        .account-name { font-family: var(--font-display); font-size: 1.05rem; margin-top: 0.7rem; color: var(--cream); }
+        .account-handle { font-size: 0.8rem; color: var(--text-secondary); }
+        .account-level { font-size: 0.75rem; color: var(--neon-yellow); margin-top: 0.2rem; font-weight: 700; }
+        .account-menu { display: flex; flex-direction: column; gap: 0.4rem; margin-top: 1rem; }
+        .account-tab {
+            display: flex; align-items: center; gap: 0.5rem; width: 100%; padding: 0.65rem 0.9rem;
+            border-radius: 12px; border: 1px solid transparent; background: rgba(255, 255, 255, 0.03);
+            color: var(--text-secondary); font-weight: 700; cursor: pointer; transition: all 0.25s;
+            text-align: left; font-size: 0.88rem; font-family: inherit;
+        }
+        .account-tab:hover { color: var(--cream); border-color: rgba(255, 95, 149, 0.35); }
+        .account-tab.active {
+            background: linear-gradient(135deg, rgba(255, 95, 149, 0.22), rgba(255, 178, 63, 0.16));
+            color: var(--cream); border-color: rgba(255, 95, 149, 0.45);
+        }
+        .account-tab i { color: var(--sakura); width: 18px; text-align: center; }
+        .account-section h3 {
+            font-family: var(--font-display); font-size: 1rem; color: var(--cream);
+            margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;
+        }
+        .account-section h3 i { color: var(--sakura); }
+        .account-option-group { margin-bottom: 1rem; }
+        .account-option-group > label {
+            display: block; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em;
+            color: var(--text-secondary); margin-bottom: 0.45rem; font-weight: 700;
+        }
+        .account-options { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+        .account-option {
+            display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.5rem 0.85rem;
+            border-radius: 12px; border: 1px solid rgba(255, 178, 63, 0.22); background: rgba(255, 255, 255, 0.03);
+            color: var(--text-secondary); cursor: pointer; transition: all 0.25s; font-size: 0.85rem;
+            font-weight: 600; font-family: inherit;
+        }
+        .account-option:hover { color: var(--cream); border-color: var(--sakura); transform: translateY(-1px); }
+        .account-option.selected {
+            border-color: var(--sakura); color: var(--cream); background: rgba(255, 95, 149, 0.16);
+            box-shadow: 0 0 16px rgba(255, 95, 149, 0.22);
+        }
+        .theme-swatch {
+            width: 18px; height: 18px; border-radius: 50%; display: inline-block;
+            border: 1px solid rgba(255, 255, 255, 0.35);
+        }
+        .account-preview {
+            margin-top: 0.4rem; padding: 0.9rem 1rem; border-radius: 14px;
+            border: 1px dashed rgba(255, 178, 63, 0.35); background: rgba(255, 255, 255, 0.03);
+            color: var(--cream); font-size: 0.95rem;
+        }
+        .account-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1rem; }
+        .account-hint { font-size: 0.78rem; color: var(--text-secondary); margin-top: 0.8rem; display: flex; gap: 0.4rem; align-items: center; }
+        .account-section .form-group { margin-bottom: 0.9rem; }
+        .account-section .form-group label { display: block; font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.35rem; font-weight: 600; }
+        .account-section .form-group input, .account-section .form-group textarea {
+            width: 100%; padding: 0.7rem 0.9rem; border-radius: 12px; background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1); color: var(--text-primary); font-family: inherit;
+            outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .account-section .form-group input:focus, .account-section .form-group textarea:focus {
+            border-color: var(--amber); box-shadow: 0 0 16px rgba(255, 178, 63, 0.2);
+        }
+        .account-section .form-group input:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        /* ---------- PRÉFÉRENCES UTILISATEUR : THÈMES, POLICES, LETTRES, TAILLE ---------- */
+        html[data-theme="ocean"] {
+            --sakura: #38bdf8; --sakura-soft: #7dd3fc; --amber: #22d3ee; --violet: #818cf8; --teal: #2dd4bf; --cream: #eaf7ff;
+            --neon-pink: #38bdf8; --neon-blue: #22d3ee; --neon-purple: #818cf8; --neon-green: #2dd4bf; --neon-yellow: #a5f3fc;
+            --bg-dark: #051428; --bg-card: rgba(12, 34, 60, 0.84); --text-primary: #f0f9ff;
+            --text-secondary: rgba(212, 236, 255, 0.74); --border-glow: rgba(56, 189, 248, 0.32);
+        }
+        html[data-theme="ocean"] body {
+            background:
+                radial-gradient(circle at 10% 6%, rgba(56, 189, 248, 0.20), transparent 40%),
+                radial-gradient(circle at 90% 10%, rgba(34, 211, 238, 0.14), transparent 38%),
+                radial-gradient(circle at 50% 105%, rgba(129, 140, 248, 0.22), transparent 46%),
+                var(--bg-dark);
+        }
+        html[data-theme="ocean"] .navbar { background: rgba(5, 20, 40, 0.82); }
+        html[data-theme="ocean"] .petal { background: linear-gradient(135deg, #bae6fd, #38bdf8) !important; }
+        html[data-theme="sunset"] {
+            --sakura: #ff7a45; --sakura-soft: #ffb07c; --amber: #ffc857; --violet: #e0466b; --teal: #ff9f68; --cream: #fff1e0;
+            --neon-pink: #ff7a45; --neon-blue: #ffc857; --neon-purple: #e0466b; --neon-green: #ffb347; --neon-yellow: #ffe08a;
+            --bg-dark: #1a0a10; --bg-card: rgba(52, 20, 24, 0.84); --text-primary: #fff5ea;
+            --text-secondary: rgba(255, 228, 208, 0.74); --border-glow: rgba(255, 122, 69, 0.32);
+        }
+        html[data-theme="sunset"] body {
+            background:
+                radial-gradient(circle at 10% 6%, rgba(255, 122, 69, 0.22), transparent 40%),
+                radial-gradient(circle at 90% 10%, rgba(255, 200, 87, 0.14), transparent 38%),
+                radial-gradient(circle at 50% 105%, rgba(224, 70, 107, 0.22), transparent 46%),
+                var(--bg-dark);
+        }
+        html[data-theme="sunset"] .navbar { background: rgba(26, 10, 16, 0.82); }
+        html[data-theme="sunset"] .petal { background: linear-gradient(135deg, #ffe0b2, #ff7a45) !important; }
+        html[data-theme="matcha"] {
+            --sakura: #4ade80; --sakura-soft: #86efac; --amber: #a3e635; --violet: #2dd4bf; --teal: #34d399; --cream: #effff0;
+            --neon-pink: #4ade80; --neon-blue: #a3e635; --neon-purple: #2dd4bf; --neon-green: #34d399; --neon-yellow: #d9f99d;
+            --bg-dark: #06150f; --bg-card: rgba(12, 38, 28, 0.84); --text-primary: #f0fff4;
+            --text-secondary: rgba(214, 245, 224, 0.74); --border-glow: rgba(74, 222, 128, 0.32);
+        }
+        html[data-theme="matcha"] body {
+            background:
+                radial-gradient(circle at 10% 6%, rgba(74, 222, 128, 0.20), transparent 40%),
+                radial-gradient(circle at 90% 10%, rgba(163, 230, 53, 0.14), transparent 38%),
+                radial-gradient(circle at 50% 105%, rgba(45, 212, 191, 0.22), transparent 46%),
+                var(--bg-dark);
+        }
+        html[data-theme="matcha"] .navbar { background: rgba(6, 21, 15, 0.82); }
+        html[data-theme="matcha"] .petal { background: linear-gradient(135deg, #d9f99d, #4ade80) !important; }
+        html[data-theme="ocean"] .stat-item, html[data-theme="ocean"] .post-card, html[data-theme="ocean"] .create-post-card, html[data-theme="ocean"] .product-card, html[data-theme="ocean"] .game-card,
+        html[data-theme="ocean"] .chat-sidebar, html[data-theme="ocean"] .chat-main, html[data-theme="ocean"] .profile-header, html[data-theme="ocean"] .music-player,
+        html[data-theme="ocean"] #cartSection, html[data-theme="ocean"] .account-card { background: linear-gradient(160deg, rgba(14, 42, 76, 0.9), rgba(6, 20, 38, 0.94)); }
+        html[data-theme="sunset"] .stat-item, html[data-theme="sunset"] .post-card, html[data-theme="sunset"] .create-post-card, html[data-theme="sunset"] .product-card, html[data-theme="sunset"] .game-card,
+        html[data-theme="sunset"] .chat-sidebar, html[data-theme="sunset"] .chat-main, html[data-theme="sunset"] .profile-header, html[data-theme="sunset"] .music-player,
+        html[data-theme="sunset"] #cartSection, html[data-theme="sunset"] .account-card { background: linear-gradient(160deg, rgba(68, 26, 30, 0.9), rgba(30, 12, 16, 0.94)); }
+        html[data-theme="matcha"] .stat-item, html[data-theme="matcha"] .post-card, html[data-theme="matcha"] .create-post-card, html[data-theme="matcha"] .product-card, html[data-theme="matcha"] .game-card,
+        html[data-theme="matcha"] .chat-sidebar, html[data-theme="matcha"] .chat-main, html[data-theme="matcha"] .profile-header, html[data-theme="matcha"] .music-player,
+        html[data-theme="matcha"] #cartSection, html[data-theme="matcha"] .account-card { background: linear-gradient(160deg, rgba(16, 48, 36, 0.9), rgba(8, 24, 18, 0.94)); }
+
+        html[data-font="rounded"] { --font-display: 'Mochiy Pop One', 'Zen Maru Gothic', sans-serif; --font-jp: 'Zen Maru Gothic', sans-serif; }
+        html[data-font="rounded"] body, html[data-font="rounded"] input, html[data-font="rounded"] textarea, html[data-font="rounded"] select,
+        html[data-font="rounded"] .nav-links a, html[data-font="rounded"] .chat-tab, html[data-font="rounded"] .account-tab, html[data-font="rounded"] .account-option { font-family: 'Zen Maru Gothic', 'Noto Sans JP', sans-serif !important; }
+        html[data-font="kawaii"] { --font-display: 'Mochiy Pop One', 'Zen Maru Gothic', sans-serif; }
+        html[data-font="kawaii"] body, html[data-font="kawaii"] input, html[data-font="kawaii"] textarea, html[data-font="kawaii"] select,
+        html[data-font="kawaii"] .nav-links a, html[data-font="kawaii"] .chat-tab, html[data-font="kawaii"] .account-tab, html[data-font="kawaii"] .account-option { font-family: 'Mochiy Pop One', 'Zen Maru Gothic', sans-serif !important; }
+        html[data-font="tech"] { --font-display: 'Orbitron', sans-serif; --font-jp: 'Orbitron', 'Noto Sans JP', sans-serif; }
+        html[data-font="tech"] body, html[data-font="tech"] input, html[data-font="tech"] textarea, html[data-font="tech"] select,
+        html[data-font="tech"] .nav-links a, html[data-font="tech"] .chat-tab, html[data-font="tech"] .account-tab, html[data-font="tech"] .account-option { font-family: 'Rajdhani', 'Noto Sans JP', sans-serif !important; }
+
+        html[data-letter="spaced"] body, html[data-letter="spaced"] input, html[data-letter="spaced"] textarea, html[data-letter="spaced"] select { letter-spacing: 0.06em; }
+        html[data-letter="caps"] body, html[data-letter="caps"] input, html[data-letter="caps"] textarea, html[data-letter="caps"] select { text-transform: uppercase; letter-spacing: 0.03em; }
+        html[data-size="small"] { font-size: 14px; }
+        html[data-size="large"] { font-size: 19px; }
+
+        @media (max-width: 900px) {
+            .account-layout { grid-template-columns: 1fr; }
+            .account-menu { flex-direction: row; flex-wrap: wrap; }
+            .account-tab { flex: 1; justify-content: center; }
+        }
     </style>
 </head>
 
@@ -3532,6 +3683,7 @@
             <div id="userMenu" style="display:none;align-items:center;gap:0.6rem;">
                 <span id="userLevelBadge" style="font-size:0.75rem;color:var(--neon-yellow);font-weight:700;"></span>
                 <img id="navAvatar" class="user-avatar-nav" onclick="showProfile()" src="" alt="Avatar" title="Mon profil">
+                <button class="btn-neon" onclick="openAccountPanel()" title="Mon compte" aria-label="Mon compte" style="padding:0.35rem 0.7rem;font-size:0.75rem;"><i class="fas fa-cog"></i></button>
                 <button class="btn-neon" onclick="logout()" title="Se déconnecter" aria-label="Se déconnecter" style="padding:0.35rem 0.7rem;font-size:0.75rem;"><i class="fas fa-sign-out-alt"></i></button>
             </div>
             <button class="mobile-menu-btn" onclick="toggleMobileMenu()" title="Menu" aria-label="Ouvrir le menu"><i class="fas fa-bars"></i></button>
@@ -3791,6 +3943,88 @@
                     </div>
                     <button id="profileEditBtn" class="btn-neon" onclick="openModal('editProfile')" style="margin-top:0.5rem;"><i class="fas fa-edit"></i> Modifier</button>
                     <button id="profileFollowBtn" class="btn-neon" onclick="followUser()" style="margin-top:0.5rem;display:none;"><i class="fas fa-user-plus"></i> Suivre</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- PAGE: MON COMPTE -->
+        <div class="page-tab" id="page-account">
+            <h2 class="section-title"><i class="fas fa-user-cog"></i> Mon compte<span class="jp-sub">アカウント</span></h2>
+            <div class="account-layout">
+                <aside class="account-side">
+                    <div class="account-card account-avatar-card">
+                        <img id="accountAvatarPreview" class="account-avatar" src="https://api.dicebear.com/7.x/bottts/svg?seed=default" alt="Avatar">
+                        <input type="file" id="accountAvatarInput" accept="image/*" hidden onchange="previewAccountAvatar(this)">
+                        <button class="btn-neon" onclick="document.getElementById('accountAvatarInput').click()" style="margin-top:0.7rem;"><i class="fas fa-camera"></i> Changer la photo</button>
+                        <div class="account-name" id="accountSideName"></div>
+                        <div class="account-handle" id="accountSideHandle"></div>
+                        <div class="account-level" id="accountSideLevel"></div>
+                    </div>
+                    <nav class="account-menu">
+                        <button class="account-tab active" data-tab="profile" onclick="switchAccountTab('profile')"><i class="fas fa-id-card"></i> Profil</button>
+                        <button class="account-tab" data-tab="appearance" onclick="switchAccountTab('appearance')"><i class="fas fa-palette"></i> Apparence</button>
+                        <button class="account-tab" data-tab="security" onclick="switchAccountTab('security')"><i class="fas fa-lock"></i> Sécurité</button>
+                    </nav>
+                </aside>
+                <div class="account-main">
+                    <section class="account-card account-section" id="accountTab-profile">
+                        <h3><i class="fas fa-id-card"></i> Informations du profil</h3>
+                        <div class="form-group"><label>Pseudo</label><input id="accountUsername" disabled></div>
+                        <div class="form-group"><label>Nom d'affichage</label><input id="accountDisplayName" maxlength="40" placeholder="Ton nom affiché"></div>
+                        <div class="form-group"><label>Email</label><input id="accountEmail" type="email" placeholder="toi@exemple.fr"></div>
+                        <div class="form-group"><label>Bio</label><textarea id="accountBio" rows="3" maxlength="200" placeholder="Parle de toi en quelques mots"></textarea></div>
+                        <button class="btn-submit" onclick="saveAccountProfile()" style="padding:0.8rem 1.4rem;"><i class="fas fa-save"></i> Enregistrer le profil</button>
+                    </section>
+                    <section class="account-card account-section" id="accountTab-appearance" style="display:none;">
+                        <h3><i class="fas fa-palette"></i> Apparence</h3>
+                        <div class="account-option-group">
+                            <label>Thème</label>
+                            <div class="account-options" data-pref-group="theme">
+                                <button type="button" class="account-option" data-value="sakura" onclick="selectAccountOption('theme','sakura')"><span class="theme-swatch" style="background:linear-gradient(135deg,#ff5f95,#ffb23f,#a56bff);"></span> Sakura Night</button>
+                                <button type="button" class="account-option" data-value="ocean" onclick="selectAccountOption('theme','ocean')"><span class="theme-swatch" style="background:linear-gradient(135deg,#38bdf8,#22d3ee,#818cf8);"></span> Océan</button>
+                                <button type="button" class="account-option" data-value="sunset" onclick="selectAccountOption('theme','sunset')"><span class="theme-swatch" style="background:linear-gradient(135deg,#ff7a45,#ffc857,#e0466b);"></span> Crépuscule</button>
+                                <button type="button" class="account-option" data-value="matcha" onclick="selectAccountOption('theme','matcha')"><span class="theme-swatch" style="background:linear-gradient(135deg,#4ade80,#a3e635,#2dd4bf);"></span> Matcha</button>
+                            </div>
+                        </div>
+                        <div class="account-option-group">
+                            <label>Police de l'interface</label>
+                            <div class="account-options" data-pref-group="font">
+                                <button type="button" class="account-option" data-value="default" onclick="selectAccountOption('font','default')">Défaut</button>
+                                <button type="button" class="account-option" data-value="rounded" onclick="selectAccountOption('font','rounded')" style="font-family:'Zen Maru Gothic',sans-serif;">Arrondie</button>
+                                <button type="button" class="account-option" data-value="kawaii" onclick="selectAccountOption('font','kawaii')" style="font-family:'Mochiy Pop One',sans-serif;">Kawaii</button>
+                                <button type="button" class="account-option" data-value="tech" onclick="selectAccountOption('font','tech')" style="font-family:'Orbitron',sans-serif;">Futur</button>
+                            </div>
+                        </div>
+                        <div class="account-option-group">
+                            <label>Style des lettres</label>
+                            <div class="account-options" data-pref-group="letter_style">
+                                <button type="button" class="account-option" data-value="normal" onclick="selectAccountOption('letter_style','normal')">Normal</button>
+                                <button type="button" class="account-option" data-value="spaced" onclick="selectAccountOption('letter_style','spaced')" style="letter-spacing:0.08em;">Espacé</button>
+                                <button type="button" class="account-option" data-value="caps" onclick="selectAccountOption('letter_style','caps')" style="text-transform:uppercase;letter-spacing:0.04em;">Capitales</button>
+                            </div>
+                        </div>
+                        <div class="account-option-group">
+                            <label>Taille du texte</label>
+                            <div class="account-options" data-pref-group="text_size">
+                                <button type="button" class="account-option" data-value="small" onclick="selectAccountOption('text_size','small')" style="font-size:0.85rem;">Petite</button>
+                                <button type="button" class="account-option" data-value="normal" onclick="selectAccountOption('text_size','normal')">Normale</button>
+                                <button type="button" class="account-option" data-value="large" onclick="selectAccountOption('text_size','large')" style="font-size:1.05rem;">Grande</button>
+                            </div>
+                        </div>
+                        <div class="account-preview">Aperçu : bienvenue sur Neo Otakus ✿ ネオ・オタクス</div>
+                        <div class="account-actions">
+                            <button class="btn-submit" onclick="saveAccountPreferences()" style="padding:0.8rem 1.4rem;"><i class="fas fa-save"></i> Enregistrer l'apparence</button>
+                            <button class="btn-neon" onclick="resetAccountPreferences()" style="padding:0.6rem 1rem;"><i class="fas fa-undo"></i> Réinitialiser</button>
+                        </div>
+                    </section>
+                    <section class="account-card account-section" id="accountTab-security" style="display:none;">
+                        <h3><i class="fas fa-lock"></i> Sécurité</h3>
+                        <div class="form-group"><label>Mot de passe actuel</label><input id="accountCurrentPassword" type="password" placeholder="••••••" autocomplete="current-password"></div>
+                        <div class="form-group"><label>Nouveau mot de passe</label><input id="accountNewPassword" type="password" placeholder="6 caractères minimum" autocomplete="new-password"></div>
+                        <div class="form-group"><label>Confirmer le nouveau mot de passe</label><input id="accountConfirmPassword" type="password" placeholder="••••••" autocomplete="new-password" onkeypress="if(event.key==='Enter')changeAccountPassword()"></div>
+                        <button class="btn-submit" onclick="changeAccountPassword()" style="padding:0.8rem 1.4rem;"><i class="fas fa-key"></i> Changer le mot de passe</button>
+                        <p class="account-hint"><i class="fas fa-info-circle"></i> Le mot de passe est chiffré et n'est jamais affiché.</p>
+                    </section>
                 </div>
             </div>
         </div>
@@ -4186,6 +4420,180 @@
             animate();
         }
 
+        // ========== MON COMPTE / PRÉFÉRENCES UTILISATEUR ==========
+        const DEFAULT_USER_PREFS = { theme: 'sakura', font: 'default', letter_style: 'normal', text_size: 'normal' };
+        const PREF_ALLOWED = {
+            theme: ['sakura', 'ocean', 'sunset', 'matcha'],
+            font: ['default', 'rounded', 'kawaii', 'tech'],
+            letter_style: ['normal', 'spaced', 'caps'],
+            text_size: ['small', 'normal', 'large']
+        };
+        let accountPendingPrefs = null;
+        let accountAvatarFile = null;
+        let userPrefs = normalizeUserPrefs(readCachedPrefs());
+        applyUserPreferences(userPrefs);
+
+        function readCachedPrefs() {
+            try { return JSON.parse(localStorage.getItem('neoPrefs') || '{}'); } catch (e) { return {}; }
+        }
+
+        function normalizeUserPrefs(input) {
+            const out = { ...DEFAULT_USER_PREFS };
+            if (input && typeof input === 'object') {
+                for (const key of Object.keys(PREF_ALLOWED)) {
+                    if (PREF_ALLOWED[key].includes(input[key])) out[key] = input[key];
+                }
+            }
+            return out;
+        }
+
+        function applyUserPreferences(input) {
+            const prefs = normalizeUserPrefs(input);
+            const root = document.documentElement;
+            const setOrRemove = (attr, value, def) => {
+                if (!value || value === def) root.removeAttribute(attr);
+                else root.setAttribute(attr, value);
+            };
+            setOrRemove('data-theme', prefs.theme, 'sakura');
+            setOrRemove('data-font', prefs.font, 'default');
+            setOrRemove('data-letter', prefs.letter_style, 'normal');
+            setOrRemove('data-size', prefs.text_size, 'normal');
+            return prefs;
+        }
+
+        function openAccountPanel() {
+            if (!currentUser) return openModal('login');
+            showPage('account');
+        }
+
+        function switchAccountTab(tab) {
+            document.querySelectorAll('.account-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+            document.querySelectorAll('.account-section').forEach(s => {
+                s.style.display = s.id === 'accountTab-' + tab ? 'block' : 'none';
+            });
+        }
+
+        function setSelectedAccountOption(groupKey, value) {
+            document.querySelectorAll(`[data-pref-group="${groupKey}"] .account-option`).forEach(b => {
+                b.classList.toggle('selected', b.dataset.value === value);
+            });
+        }
+
+        function refreshAccountAppearanceUI() {
+            if (!accountPendingPrefs) return;
+            Object.keys(PREF_ALLOWED).forEach(key => setSelectedAccountOption(key, accountPendingPrefs[key]));
+        }
+
+        function renderAccountPanel() {
+            if (!currentUser) return;
+            document.getElementById('accountAvatarPreview').src = currentUser.avatar || 'https://api.dicebear.com/7.x/bottts/svg?seed=default';
+            document.getElementById('accountSideName').textContent = currentUser.display_name || currentUser.username;
+            document.getElementById('accountSideHandle').textContent = '@' + currentUser.username;
+            document.getElementById('accountSideLevel').textContent = `Niveau ${currentUser.level || 1} • ${currentUser.xp || 0} XP`;
+            document.getElementById('accountUsername').value = currentUser.username;
+            document.getElementById('accountDisplayName').value = currentUser.display_name || '';
+            document.getElementById('accountEmail').value = currentUser.email || '';
+            document.getElementById('accountBio').value = currentUser.bio || '';
+            accountAvatarFile = null;
+            accountPendingPrefs = normalizeUserPrefs(currentUser.preferences || userPrefs);
+            refreshAccountAppearanceUI();
+        }
+
+        function selectAccountOption(key, value) {
+            if (!accountPendingPrefs) accountPendingPrefs = normalizeUserPrefs(userPrefs);
+            if (!PREF_ALLOWED[key] || !PREF_ALLOWED[key].includes(value)) return;
+            accountPendingPrefs[key] = value;
+            applyUserPreferences(accountPendingPrefs);
+            refreshAccountAppearanceUI();
+        }
+
+        async function saveAccountPreferences() {
+            if (!currentUser) return openModal('login');
+            const prefs = normalizeUserPrefs(accountPendingPrefs || userPrefs);
+            try {
+                const res = await fetch('/api/account/preferences', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify(prefs)
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Enregistrement impossible');
+                currentUser.preferences = data.preferences;
+                userPrefs = normalizeUserPrefs(data.preferences);
+                accountPendingPrefs = { ...userPrefs };
+                applyUserPreferences(userPrefs);
+                localStorage.setItem('neoPrefs', JSON.stringify(userPrefs));
+                refreshAccountAppearanceUI();
+                showNotification('🎨 Apparence enregistrée', 'success');
+            } catch (e) {
+                showNotification(e.message || 'Enregistrement impossible', 'error');
+            }
+        }
+
+        async function resetAccountPreferences() {
+            accountPendingPrefs = { ...DEFAULT_USER_PREFS };
+            applyUserPreferences(accountPendingPrefs);
+            refreshAccountAppearanceUI();
+            await saveAccountPreferences();
+        }
+
+        function previewAccountAvatar(input) {
+            const file = input.files && input.files[0];
+            if (!file) return;
+            if (!file.type.startsWith('image/')) { input.value = ''; return showNotification('Choisis une image', 'warning'); }
+            if (file.size > 5 * 1024 * 1024) { input.value = ''; return showNotification('Image trop lourde (max 5 Mo)', 'warning'); }
+            accountAvatarFile = file;
+            document.getElementById('accountAvatarPreview').src = URL.createObjectURL(file);
+        }
+
+        async function saveAccountProfile() {
+            if (!currentUser) return openModal('login');
+            const display_name = document.getElementById('accountDisplayName').value.trim();
+            const bio = document.getElementById('accountBio').value.trim();
+            const email = document.getElementById('accountEmail').value.trim();
+            if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showNotification('Email invalide', 'warning');
+            const form = new FormData();
+            form.append('display_name', display_name);
+            form.append('bio', bio);
+            form.append('email', email);
+            if (accountAvatarFile) form.append('avatar', accountAvatarFile);
+            try {
+                const res = await fetch('/api/users/profile', { method: 'PUT', headers: { 'Authorization': `Bearer ${token}` }, body: form });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Enregistrement impossible');
+                showNotification('✅ Profil mis à jour', 'success');
+                await loadUser();
+                renderAccountPanel();
+            } catch (e) {
+                showNotification(e.message || 'Enregistrement impossible', 'error');
+            }
+        }
+
+        async function changeAccountPassword() {
+            if (!currentUser) return openModal('login');
+            const current = document.getElementById('accountCurrentPassword').value;
+            const next = document.getElementById('accountNewPassword').value;
+            const confirm = document.getElementById('accountConfirmPassword').value;
+            if (!current || !next || !confirm) return showNotification('Remplis tous les champs', 'warning');
+            if (next.length < 6) return showNotification('Nouveau mot de passe trop court (min 6)', 'warning');
+            if (next !== confirm) return showNotification('Les mots de passe ne correspondent pas', 'warning');
+            try {
+                const res = await fetch('/api/account/password', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify({ current_password: current, new_password: next })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Changement impossible');
+                document.getElementById('accountCurrentPassword').value = '';
+                document.getElementById('accountNewPassword').value = '';
+                document.getElementById('accountConfirmPassword').value = '';
+                showNotification('🔐 Mot de passe changé', 'success');
+            } catch (e) {
+                showNotification(e.message || 'Changement impossible', 'error');
+            }
+        }
+
         // ========== AUTH ==========
         async function loadUser() {
             try {
@@ -4200,6 +4608,9 @@
                     return;
                 }
                 currentUser = await res.json();
+                userPrefs = normalizeUserPrefs(currentUser.preferences || {});
+                applyUserPreferences(userPrefs);
+                localStorage.setItem('neoPrefs', JSON.stringify(userPrefs));
                 document.getElementById('authButtons').style.display = 'none';
                 document.getElementById('userMenu').style.display = 'flex';
                 document.getElementById('navAvatar').src = currentUser.avatar;
@@ -4288,6 +4699,11 @@
             onlineUserIds = new Set();
             chatRooms = [];
             conversations = [];
+            userPrefs = normalizeUserPrefs({});
+            applyUserPreferences(userPrefs);
+            localStorage.removeItem('neoPrefs');
+            accountPendingPrefs = null;
+            accountAvatarFile = null;
             document.getElementById('authButtons').style.display = 'flex';
             document.getElementById('userMenu').style.display = 'none';
             renderConversations();
@@ -4389,6 +4805,11 @@
                     loadConversations();
                     if (chatTab !== 'private') loadRooms();
                 }
+            }
+            if (page === 'account') {
+                if (!currentUser) { openModal('login'); showPage('feed'); return; }
+                renderAccountPanel();
+                switchAccountTab('profile');
             }
             if (page === 'profile' && currentUser) showProfile();
             if (page === 'music') loadMusic('all');
