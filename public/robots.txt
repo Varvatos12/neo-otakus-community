@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://neo-otakus.onrender.com/sitemap.xml
