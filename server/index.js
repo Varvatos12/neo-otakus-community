@@ -982,6 +982,12 @@ app.post('/api/cards', auth, (req, res) => {
 app.get('/api/cards/:username', optionalAuth, (req, res) => {
     const user = db.prepare('SELECT id, username, display_name, avatar, level, xp, bio, role FROM users WHERE username = ?').get(req.params.username);
     if (!user) return res.status(404).json({ error: 'Utilisateur introuvable' });
+    const requesterIsAdmin = req.user && req.user.role === 'admin';
+    const viewingSelf = req.user && req.user.id === user.id;
+    // Admin cards are hidden from non-admins
+    if (user.role === 'admin' && !requesterIsAdmin && !viewingSelf) {
+        return res.json({ user: { ...user, display_name: 'ERREUR', avatar: '', level: 0, xp: 0, bio: '' }, card: { error: true, template: 'spotlight', display_name: 'ERREUR', avatar: '', favorite_anime: '---', bio: 'Accès refusé', quote: '---', power: 99999999999999999, speed: 99999999999999999, skill: 99999999999999999, level: 99999999999999999 } });
+    }
     const card = db.prepare('SELECT * FROM otaku_cards WHERE user_id = ?').get(user.id);
     if (card && user.role !== 'admin') {
         const s = computeCardStats(user.id);
