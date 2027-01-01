@@ -3088,6 +3088,26 @@
             0%, 100% { opacity: 0.75; transform: translate(-50%, -50%) scale(1); }
             50% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); }
         }
+        .hero-anime-ring {
+            position: absolute; top: 50%; left: 50%;
+            width: min(760px, 92vw); height: min(760px, 92vw);
+            transform: translate(-50%, -50%);
+            animation: ringSpin 40s linear infinite;
+            pointer-events: none; z-index: 0;
+        }
+        .hero-anime-ring span {
+            position: absolute; top: 50%; left: 50%;
+            font-family: 'Orbitron', sans-serif; font-weight: 700;
+            font-size: clamp(0.7rem, 1.4vw, 1rem);
+            color: rgba(255, 178, 63, 0.18);
+            white-space: nowrap;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+        }
+        @keyframes ringSpin {
+            0% { transform: translate(-50%, -50%) rotate(0deg); }
+            100% { transform: translate(-50%, -50%) rotate(360deg); }
+        }
         .hero-kanji {
             position: absolute; right: 1%; bottom: 2%;
             font-family: var(--font-jp); font-weight: 900;
@@ -3705,6 +3725,7 @@
     <!-- HERO -->
     <section class="hero" id="heroSection">
         <div class="hero-bg-sun" aria-hidden="true"></div>
+        <div class="hero-anime-ring" id="heroAnimeRing" aria-hidden="true"></div>
         <div class="hero-kanji" aria-hidden="true">オタク</div>
         <div class="hero-inner">
             <div class="hero-content">
@@ -4283,6 +4304,7 @@
 
         function init() {
             initPetals();
+            buildAnimeRing();
             initThreeJS();
             connectSocket();
             if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
@@ -4868,6 +4890,27 @@
                 if (wrap) wrap.style.display = 'none';
                 if (placeholder) placeholder.style.display = '';
             }
+        }
+
+        function buildAnimeRing() {
+            const ring = document.getElementById('heroAnimeRing');
+            if (!ring) return;
+            const animes = ['Naruto', 'One Piece', 'Attack on Titan', 'Jujutsu Kaisen', 'Demon Slayer', 'My Hero Academia', 'Tokyo Revengers', 'Bleach', 'Dragon Ball', 'Death Note', 'Fullmetal Alchemist', 'Sword Art Online', 'Vinland Saga', 'Chainsaw Man', 'Spy x Family', 'Tokyo Ghoul'];
+            const radius = 46; // percent-ish via vmin? We'll use px based on ring size
+            const el = ring;
+            const size = Math.min(el.clientWidth || 700, 700);
+            const r = size * 0.48;
+            animes.forEach((name, i) => {
+                const angle = (i / animes.length) * Math.PI * 2;
+                const x = Math.cos(angle) * r;
+                const y = Math.sin(angle) * r;
+                const span = document.createElement('span');
+                span.textContent = name;
+                span.style.left = '50%';
+                span.style.top = '50%';
+                span.style.transform = `translate(-50%, -50%) translate(${x}px, ${y}px) rotate(${angle + Math.PI / 2}rad)`;
+                el.appendChild(span);
+            });
         }
 
         function openAccountPanel() {
