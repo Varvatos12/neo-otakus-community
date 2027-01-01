@@ -4081,6 +4081,11 @@
                     <button id="profileFollowBtn" class="btn-neon" onclick="followUser()" style="margin-top:0.5rem;display:none;"><i class="fas fa-user-plus"></i> Suivre</button>
                 </div>
             </div>
+            <div class="otaku-card-section" style="margin-top:1.5rem;">
+                <h3 style="color:var(--neon-pink);margin-bottom:.6rem;"><i class="fas fa-id-card"></i> Carte Otaku</h3>
+                <div id="profileOtakuCard" style="margin-bottom:.8rem;"></div>
+                <button class="btn-neon" onclick="openOtakuCardModal()"><i class="fas fa-edit"></i> Créer / Modifier ma carte</button>
+            </div>
         </div>
 
         <!-- PAGE: MON COMPTE -->
@@ -4945,6 +4950,164 @@
             });
         }
 
+        async function loadOtakuCardForm() {
+            const nameEl = document.getElementById('cardName');
+            if (!nameEl) return;
+            let card = null, user = null;
+            try {
+                const res = await fetch('/api/cards/me', { headers: { 'Authorization': `Bearer ${token}` } });
+                const data = await res.json();
+                card = data.card; user = data.user;
+            } catch (e) {}
+            if (card) {
+                document.getElementById('cardTemplate').value = card.template || 'spotlight';
+                nameEl.value = card.display_name || (user && user.display_name) || '';
+                document.getElementById('cardAvatar').value = card.avatar || (user && user.avatar) || '';
+                document.getElementById('cardAnime').value = card.favorite_anime || '';
+                document.getElementById('cardBio').value = card.bio || '';
+                document.getElementById('cardQuote').value = card.quote || '';
+                document.getElementById('cardPower').value = card.power || 50;
+                document.getElementById('cardSpeed').value = card.speed || 50;
+                document.getElementById('cardSkill').value = card.skill || 50;
+            } else if (user) {
+                nameEl.value = user.display_name || user.username || '';
+                document.getElementById('cardAvatar').value = user.avatar || '';
+            } else if (currentUser) {
+                nameEl.value = currentUser.display_name || currentUser.username || '';
+                document.getElementById('cardAvatar').value = currentUser.avatar || '';
+            }
+            const lvl = (user && user.level) || (currentUser && currentUser.level) || 1;
+            // store level for save
+            const form = document.getElementById('cardPreview');
+            if (form) form.dataset.level = lvl;
+            updateCardPreview();
+        }
+
+        function updateCardPreview() {
+            const preview = document.getElementById('cardPreview');
+            if (!preview) return;
+            const data = collectCardData();
+            preview.innerHTML = renderOtakuCardHtml(data);
+        }
+
+        function collectCardData() {
+            return {
+                template: (document.getElementById('cardTemplate') || {}).value || 'spotlight',
+                display_name: (document.getElementById('cardName') || {}).value || '',
+                avatar: (document.getElementById('cardAvatar') || {}).value || '',
+                favorite_anime: (document.getElementById('cardAnime') || {}).value || '',
+                bio: (document.getElementById('cardBio') || {}).value || '',
+                quote: (document.getElementById('cardQuote') || {}).value || '',
+                power: parseInt((document.getElementById('cardPower') || {}).value) || 50,
+                speed: parseInt((document.getElementById('cardSpeed') || {}).value) || 50,
+                skill: parseInt((document.getElementById('cardSkill') || {}).value) || 50,
+                level: parseInt((document.getElementById('cardPreview') || {}).dataset.level) || (currentUser && currentUser.level) || 1
+            };
+        }
+
+        async function saveOtakuCard() {
+            const data = collectCardData();
+            try {
+                const res = await fetch('/api/cards', {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                const r = await res.json();
+                if (r.success) {
+                    showNotification('Carte Otaku enregistrée', 'success');
+                    closeModal();
+                    loadProfileOtakuCard();
+                } else {
+                    showNotification(r.error || 'Erreur', 'error');
+                }
+            } catch (e) { showNotification('Erreur réseau', 'error'); }
+        }
+
+        function renderOtakuCardHtml(c) {
+            const name = c.display_name || 'Otaku';
+            const avatar = c.avatar || 'https://api.dicebear.com/7.x/bottts/svg?seed=default';
+            const anime = c.favorite_anime || '';
+            const bio = c.bio || '';
+            const quote = c.quote || '';
+            const lvl = c.level || 1;
+            const tpl = c.template || 'spotlight';
+            const base = 'width:260px;height:360px;border-radius:16px;padding:1rem;position:relative;overflow:hidden;color:#fff;font-family:Orbitron,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.4);';
+            if (tpl === 'power') {
+                return `<div style="${base}background:linear-gradient(135deg,#1a1a2e,#16213e);border:2px solid #ff5f95;">
+                    <div style="text-align:center;"><img src="${avatar}" style="width:90px;height:90px;border-radius:50%;border:3px solid #ff5f95;object-fit:cover;"></div>
+                    <div style="text-align:center;margin-top:.5rem;font-size:1.1rem;font-weight:700;">${name}</div>
+                    <div style="text-align:center;font-size:.75rem;color:#ffb23f;">Lv.${lvl} • ${anime}</div>
+                    <div style="margin-top:.8rem;font-size:.8rem;">
+                        <div>Puissance: ${c.power}</div><div class="xp-bar" style="height:6px;"><div class="xp-bar-fill" style="width:${c.power}%;"></div></div>
+                        <div>Vitesse: ${c.speed}</div><div class="xp-bar" style="height:6px;"><div class="xp-bar-fill" style="width:${c.speed}%;background:#38bdf8;"></div></div>
+                        <div>Compétence: ${c.skill}</div><div class="xp-bar" style="height:6px;"><div class="xp-bar-fill" style="width:${c.skill}%;background:#a56bff;"></div></div>
+                    </div>
+                    <div style="position:absolute;bottom:.6rem;left:1rem;right:1rem;font-size:.7rem;font-style:italic;opacity:.8;">${quote}</div>
+                </div>`;
+            }
+            if (tpl === 'fan') {
+                return `<div style="${base}background:linear-gradient(135deg,#ff5f95,#a56bff);border:2px solid #fff;">
+                    <div style="display:flex;align-items:center;gap:.6rem;">
+                        <img src="${avatar}" style="width:60px;height:60px;border-radius:50%;border:2px solid #fff;object-fit:cover;">
+                        <div><div style="font-size:1rem;font-weight:700;">${name}</div><div style="font-size:.75rem;opacity:.9;">${anime}</div></div>
+                    </div>
+                    <div style="margin-top:.6rem;font-size:.8rem;">${bio}</div>
+                    <div style="margin-top:.6rem;font-size:.75rem;">Niveau ${lvl}</div>
+                    <div style="position:absolute;bottom:.6rem;left:1rem;right:1rem;font-size:.7rem;font-style:italic;opacity:.85;">${quote}</div>
+                </div>`;
+            }
+            if (tpl === 'scene') {
+                return `<div style="${base}background:linear-gradient(180deg,rgba(0,0,0,.2),rgba(0,0,0,.8)), url('${avatar}') center/cover;border:2px solid #ffb23f;">
+                    <div style="position:absolute;bottom:1rem;left:1rem;right:1rem;">
+                        <div style="font-size:1.1rem;font-weight:700;">${name}</div>
+                        <div style="font-size:.8rem;color:#ffb23f;">${anime} • Lv.${lvl}</div>
+                        <div style="font-size:.75rem;margin-top:.3rem;">${bio}</div>
+                        <div style="font-size:.7rem;font-style:italic;margin-top:.3rem;opacity:.8;">${quote}</div>
+                    </div>
+                </div>`;
+            }
+            if (tpl === 'showcase') {
+                return `<div style="${base}background:#0b0f19;border:2px solid #ffb23f;">
+                    <div style="font-size:.7rem;color:#ffb23f;margin-bottom:.4rem;">#OTAKU-${lvl}</div>
+                    <div style="text-align:center;"><img src="${avatar}" style="width:120px;height:120px;border-radius:8px;border:1px solid #ffb23f;object-fit:cover;"></div>
+                    <div style="text-align:center;margin-top:.5rem;font-size:1rem;font-weight:700;">${name}</div>
+                    <div style="text-align:center;font-size:.75rem;color:#aaa;">${anime}</div>
+                    <div style="text-align:center;font-size:.7rem;margin-top:.4rem;">Niveau ${lvl}</div>
+                    <div style="position:absolute;bottom:.6rem;left:1rem;right:1rem;font-size:.7rem;font-style:italic;opacity:.8;">${quote}</div>
+                </div>`;
+            }
+            // spotlight default
+            return `<div style="${base}background:linear-gradient(135deg,#1a1a2e,#0f3460);border:2px solid #a56bff;">
+                <div style="text-align:center;"><img src="${avatar}" style="width:100px;height:100px;border-radius:50%;border:3px solid #a56bff;object-fit:cover;"></div>
+                <div style="text-align:center;margin-top:.6rem;font-size:1.15rem;font-weight:700;">${name}</div>
+                <div style="text-align:center;font-size:.8rem;color:#a56bff;">${anime}</div>
+                <div style="text-align:center;font-size:.75rem;margin-top:.3rem;">Niveau ${lvl}</div>
+                <div style="margin-top:.6rem;font-size:.75rem;opacity:.85;">${bio}</div>
+                <div style="position:absolute;bottom:.6rem;left:1rem;right:1rem;font-size:.7rem;font-style:italic;opacity:.8;">${quote}</div>
+            </div>`;
+        }
+
+        async function loadProfileOtakuCard() {
+            const el = document.getElementById('profileOtakuCard');
+            if (!el) return;
+            if (!currentUser) { el.innerHTML = ''; return; }
+            try {
+                const res = await fetch('/api/cards/me', { headers: { 'Authorization': `Bearer ${token}` } });
+                const data = await res.json();
+                if (data.card) {
+                    el.innerHTML = renderOtakuCardHtml(data.card);
+                } else {
+                    el.innerHTML = '<p style="color:var(--text-secondary);font-size:.85rem;">Aucune carte. Crée la tienne !</p>';
+                }
+            } catch (e) { el.innerHTML = ''; }
+        }
+
+        function openOtakuCardModal() {
+            if (!currentUser) { openModal('login'); return; }
+            openModal('otakuCard');
+        }
+
         function openAccountPanel() {
             if (!currentUser) return openModal('login');
             showPage('account');
@@ -5247,6 +5410,34 @@
                         </div>
                         <button class="btn-submit" onclick="uploadVideo()" style="width:100%;padding:0.8rem;margin-top:1rem;"><i class="fas fa-upload"></i> Publier</button>
                     </div>`;
+            } else if (type === 'otakuCard') {
+                html = `
+                    <div class="modal-header"><h2><i class="fas fa-id-card" style="color:var(--neon-pink);"></i> Carte Otaku</h2><button class="modal-close" onclick="closeModal()">&times;</button></div>
+                    <div class="modal-body">
+                        <div class="form-group"><label>Modèle</label>
+                            <select id="cardTemplate" onchange="updateCardPreview()">
+                                <option value="spotlight">Character Spotlight</option>
+                                <option value="power">Power Profile</option>
+                                <option value="fan">Fan Profile</option>
+                                <option value="scene">Scene Moment</option>
+                                <option value="showcase">Collector Showcase</option>
+                            </select>
+                        </div>
+                        <div class="form-group"><label>Nom affiché</label><input id="cardName" maxlength="40" placeholder="Ton nom" oninput="updateCardPreview()"></div>
+                        <div class="form-group"><label>Avatar (URL)</label><input id="cardAvatar" placeholder="https://..." oninput="updateCardPreview()"></div>
+                        <div class="form-group"><label>Anime favori</label><input id="cardAnime" maxlength="60" placeholder="Ex: Naruto" oninput="updateCardPreview()"></div>
+                        <div class="form-group"><label>Bio courte</label><textarea id="cardBio" rows="2" maxlength="120" oninput="updateCardPreview()"></textarea></div>
+                        <div class="form-group"><label>Citation</label><input id="cardQuote" maxlength="80" placeholder="Ta phrase" oninput="updateCardPreview()"></div>
+                        <div class="form-group"><label>Stats (0-100)</label>
+                            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:.5rem;">
+                                <input id="cardPower" type="number" min="0" max="100" placeholder="Puissance" oninput="updateCardPreview()">
+                                <input id="cardSpeed" type="number" min="0" max="100" placeholder="Vitesse" oninput="updateCardPreview()">
+                                <input id="cardSkill" type="number" min="0" max="100" placeholder="Compétence" oninput="updateCardPreview()">
+                            </div>
+                        </div>
+                        <div id="cardPreview" style="margin:.8rem 0;"></div>
+                        <button class="btn-submit" onclick="saveOtakuCard()" style="width:100%;padding:.8rem;"><i class="fas fa-save"></i> Enregistrer la carte</button>
+                    </div>`;
             } else if (type === 'editProfile') {
                 html = `
                     <div class="modal-header"><h2><i class="fas fa-edit" style="color:var(--neon-blue);"></i> Modifier Profil</h2><button class="modal-close" onclick="closeModal()">&times;</button></div>
@@ -5258,6 +5449,7 @@
                     </div>`;
             }
             content.innerHTML = html;
+            if (type === 'otakuCard') loadOtakuCardForm();
         }
 
         function closeModal() {
@@ -5277,6 +5469,7 @@
             window.scrollTo({ top: 0, behavior: 'smooth' });
 
             if (page === 'feed') loadFeed();
+            if (page === 'profile') loadProfileOtakuCard();
             if (page === 'videos') loadFeed('video');
             if (page === 'shop') {
                 loadShop('all');
@@ -6702,10 +6895,24 @@
                 if (userId === currentUser?.id) {
                     document.getElementById('profileEditBtn').style.display = 'inline-block';
                     document.getElementById('profileFollowBtn').style.display = 'none';
+                    const cb = document.querySelector('.otaku-card-section button');
+                    if (cb) cb.style.display = 'inline-block';
                 } else {
                     document.getElementById('profileEditBtn').style.display = 'none';
                     document.getElementById('profileFollowBtn').style.display = 'inline-block';
                     document.getElementById('profileFollowBtn').onclick = () => followUser(userId);
+                    const cb = document.querySelector('.otaku-card-section button');
+                    if (cb) cb.style.display = 'none';
+                }
+                // Load otaku card
+                const cardEl = document.getElementById('profileOtakuCard');
+                if (cardEl) {
+                    try {
+                        const cr = await fetch(`/api/cards/${user.username}`);
+                        const cd = await cr.json();
+                        if (cd.card) cardEl.innerHTML = renderOtakuCardHtml(cd.card);
+                        else cardEl.innerHTML = '<p style="color:var(--text-secondary);font-size:.85rem;">Aucune carte.</p>';
+                    } catch (e) { cardEl.innerHTML = ''; }
                 }
             } catch (err) {
                 showNotification('❌ Erreur chargement profil', 'error');

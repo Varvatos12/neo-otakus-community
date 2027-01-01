@@ -932,6 +932,36 @@ app.post('/api/notifications/read', auth, (req, res) => {
     res.json({ success: true });
 });
 
+// ============ OTAKU CARDS ============
+app.get('/api/cards/me', auth, (req, res) => {
+    const card = db.prepare('SELECT * FROM otaku_cards WHERE user_id = ?').get(req.user.id);
+    const user = db.prepare('SELECT username, display_name, avatar, level, xp FROM users WHERE id = ?').get(req.user.id);
+    res.json({ card: card || null, user });
+});
+
+app.post('/api/cards', auth, (req, res) => {
+    const { template, display_name, avatar, favorite_anime, bio, quote, power, speed, skill, level } = req.body;
+    const user = db.prepare('SELECT level, xp FROM users WHERE id = ?').get(req.user.id);
+    const lvl = level || (user ? user.level : 1);
+    const existing = db.prepare('SELECT user_id FROM otaku_cards WHERE user_id = ?').get(req.user.id);
+    if (existing) {
+        db.prepare(`UPDATE otaku_cards SET template=?, display_name=?, avatar=?, favorite_anime=?, bio=?, quote=?, power=?, speed=?, skill=?, level=?, updated_at=CURRENT_TIMESTAMP WHERE user_id=?`)
+            .run(template || 'spotlight', display_name || '', avatar || '', favorite_anime || '', bio || '', quote || '', power || 50, speed || 50, skill || 50, lvl, req.user.id);
+    } else {
+        db.prepare(`INSERT INTO otaku_cards (user_id, template, display_name, avatar, favorite_anime, bio, quote, power, speed, skill, level) VALUES (?,?,?,?,?,?,?,?,?,?,?)`)
+            .run(req.user.id, template || 'spotlight', display_name || '', avatar || '', favorite_anime || '', bio || '', quote || '', power || 50, speed || 50, skill || 50, lvl);
+    }
+    const card = db.prepare('SELECT * FROM otaku_cards WHERE user_id = ?').get(req.user.id);
+    res.json({ success: true, card });
+});
+
+app.get('/api/cards/:username', optionalAuth, (req, res) => {
+    const user = db.prepare('SELECT id, username, display_name, avatar, level, xp, bio FROM users WHERE username = ?').get(req.params.username);
+    if (!user) return res.status(404).json({ error: 'Utilisateur introuvable' });
+    const card = db.prepare('SELECT * FROM otaku_cards WHERE user_id = ?').get(user.id);
+    res.json({ user, card: card || null });
+});
+
 // ============ ADMIN (blocage & suppression) ============
 app.put('/api/admin/users/:id/block', auth, (req, res) => {
     if (req.user.role !== 'admin') return res.status(403).json({ error: 'Accès réservé admin' });

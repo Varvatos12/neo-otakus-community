@@ -230,6 +230,23 @@ db.exec(`
     FOREIGN KEY (actor_id) REFERENCES users(id) ON DELETE SET NULL,
     FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE SET NULL
   );
+
+  CREATE TABLE IF NOT EXISTS otaku_cards (
+    user_id INTEGER PRIMARY KEY,
+    template TEXT DEFAULT 'spotlight',
+    display_name TEXT,
+    avatar TEXT,
+    favorite_anime TEXT DEFAULT '',
+    bio TEXT DEFAULT '',
+    quote TEXT DEFAULT '',
+    power INTEGER DEFAULT 50,
+    speed INTEGER DEFAULT 50,
+    skill INTEGER DEFAULT 50,
+    level INTEGER DEFAULT 1,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  );
 `);
 
 // Add chat media columns to existing databases
