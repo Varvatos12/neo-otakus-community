@@ -3937,13 +3937,20 @@
                 <aside class="account-side">
                     <nav class="account-menu">
                         <button class="account-tab active" data-tab="users" onclick="switchAdminTab('users')"><i class="fas fa-users"></i> Utilisateurs</button>
+                        <button class="account-tab" data-tab="posts" onclick="switchAdminTab('posts')"><i class="fas fa-newspaper"></i> Publications</button>
                         <button class="account-tab" data-tab="products" onclick="switchAdminTab('products')"><i class="fas fa-store"></i> Produits</button>
+                        <button class="account-tab" data-tab="orders" onclick="switchAdminTab('orders')"><i class="fas fa-receipt"></i> Commandes</button>
+                        <button class="account-tab" data-tab="rooms" onclick="switchAdminTab('rooms')"><i class="fas fa-comments"></i> Salons</button>
                     </nav>
                 </aside>
                 <div class="account-main">
                     <section class="account-card account-section" id="adminTab-users">
                         <h3><i class="fas fa-users"></i> Utilisateurs</h3>
                         <div id="adminUsersList"></div>
+                    </section>
+                    <section class="account-card account-section" id="adminTab-posts" style="display:none;">
+                        <h3><i class="fas fa-newspaper"></i> Publications</h3>
+                        <div id="adminPostsList"></div>
                     </section>
                     <section class="account-card account-section" id="adminTab-products" style="display:none;">
                         <h3><i class="fas fa-store"></i> Produits</h3>
@@ -3958,6 +3965,14 @@
                             <button class="btn-submit" type="submit"><i class="fas fa-plus"></i> Ajouter le produit</button>
                         </form>
                         <div id="adminProductsList"></div>
+                    </section>
+                    <section class="account-card account-section" id="adminTab-orders" style="display:none;">
+                        <h3><i class="fas fa-receipt"></i> Commandes</h3>
+                        <div id="adminOrdersList"></div>
+                    </section>
+                    <section class="account-card account-section" id="adminTab-rooms" style="display:none;">
+                        <h3><i class="fas fa-comments"></i> Salons</h3>
+                        <div id="adminRoomsList"></div>
                     </section>
                 </div>
             </div>
@@ -4531,10 +4546,19 @@
                             <td>${escapeChatHtml(u.email)}</td>
                             <td>${escapeChatHtml(u.role)}</td>
                             <td>${u.xp}</td>
-                            <td><button class="btn-neon" style="padding:0.25rem 0.5rem;font-size:0.75rem;" onclick="toggleUserRole(${u.id}, '${u.role === 'admin' ? 'member' : 'admin'}')">${u.role === 'admin' ? 'Rétrograder' : 'Promouvoir'}</button></td>
+                            <td><button class="btn-neon" style="padding:0.25rem 0.5rem;font-size:0.75rem;" onclick="toggleUserRole(${u.id}, '${u.role === 'admin' ? 'member' : 'admin'}')">${u.role === 'admin' ? 'Rétrograder' : 'Promouvoir'}</button> <button class="btn-neon" style="padding:0.25rem 0.5rem;font-size:0.75rem;color:var(--neon-pink);" onclick="deleteAdminUser(${u.id})"><i class="fas fa-trash"></i></button></td>
                         </tr>`).join('')}</tbody>
                 </table>`;
             } catch (e) { box.innerHTML = '<div class="chat-empty">Erreur.</div>'; }
+        }
+
+        async function deleteAdminUser(id) {
+            if (!confirm('Supprimer cet utilisateur ?')) return;
+            try {
+                const res = await fetch(`/api/admin/users/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` } });
+                if (res.ok) { showNotification('Utilisateur supprimé', 'success'); loadAdminUsers(); }
+                else { const d = await res.json(); showNotification(d.error || 'Erreur', 'error'); }
+            } catch (e) { showNotification('Erreur', 'error'); }
         }
 
         async function toggleUserRole(id, role) {
@@ -4586,6 +4610,69 @@
             try {
                 const res = await fetch(`/api/admin/products/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` } });
                 if (res.ok) { showNotification('Produit supprimé', 'success'); loadAdminProducts(); }
+                else { const d = await res.json(); showNotification(d.error || 'Erreur', 'error'); }
+            } catch (e) { showNotification('Erreur', 'error'); }
+        }
+
+        async function loadAdminPosts() {
+            const box = document.getElementById('adminPostsList');
+            if (!box) return;
+            try {
+                const res = await fetch('/api/admin/posts', { headers: { 'Authorization': `Bearer ${token}` } });
+                if (!res.ok) { box.innerHTML = '<div class="chat-empty">Accès refusé.</div>'; return; }
+                const posts = await res.json();
+                box.innerHTML = posts.map(p => `
+                    <div class="chat-user" style="justify-content:space-between;">
+                        <span>${escapeChatHtml(p.title)} — par ${escapeChatHtml(p.username)}</span>
+                        <button class="btn-neon" style="padding:0.25rem 0.5rem;font-size:0.75rem;color:var(--neon-pink);" onclick="deleteAdminPost(${p.id})"><i class="fas fa-trash"></i></button>
+                    </div>`).join('') || '<div class="chat-empty">Aucune publication.</div>';
+            } catch (e) { box.innerHTML = '<div class="chat-empty">Erreur.</div>'; }
+        }
+
+        async function deleteAdminPost(id) {
+            if (!confirm('Supprimer cette publication ?')) return;
+            try {
+                const res = await fetch(`/api/admin/posts/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` } });
+                if (res.ok) { showNotification('Publication supprimée', 'success'); loadAdminPosts(); }
+                else { const d = await res.json(); showNotification(d.error || 'Erreur', 'error'); }
+            } catch (e) { showNotification('Erreur', 'error'); }
+        }
+
+        async function loadAdminOrders() {
+            const box = document.getElementById('adminOrdersList');
+            if (!box) return;
+            try {
+                const res = await fetch('/api/admin/orders', { headers: { 'Authorization': `Bearer ${token}` } });
+                if (!res.ok) { box.innerHTML = '<div class="chat-empty">Accès refusé.</div>'; return; }
+                const orders = await res.json();
+                box.innerHTML = orders.map(o => `
+                    <div class="chat-user" style="flex-direction:column;align-items:flex-start;gap:0.25rem;">
+                        <span><strong>#${o.id}</strong> — ${escapeChatHtml(o.username)} — ${o.total.toFixed(2)}€ — ${escapeChatHtml(o.status)}</span>
+                        <span style="font-size:0.8rem;color:var(--text-secondary);">${(o.items||[]).map(i => escapeChatHtml(i.name)+' x'+i.quantity).join(', ')}</span>
+                    </div>`).join('') || '<div class="chat-empty">Aucune commande.</div>';
+            } catch (e) { box.innerHTML = '<div class="chat-empty">Erreur.</div>'; }
+        }
+
+        async function loadAdminRooms() {
+            const box = document.getElementById('adminRoomsList');
+            if (!box) return;
+            try {
+                const res = await fetch('/api/admin/rooms', { headers: { 'Authorization': `Bearer ${token}` } });
+                if (!res.ok) { box.innerHTML = '<div class="chat-empty">Accès refusé.</div>'; return; }
+                const rooms = await res.json();
+                box.innerHTML = rooms.map(r => `
+                    <div class="chat-user" style="justify-content:space-between;">
+                        <span>${escapeChatHtml(r.icon || '💬')} ${escapeChatHtml(r.name)} (${escapeChatHtml(r.room_type)}) — ${r.members_count || 0} membres</span>
+                        <button class="btn-neon" style="padding:0.25rem 0.5rem;font-size:0.75rem;color:var(--neon-pink);" onclick="deleteAdminRoom(${r.id})"><i class="fas fa-trash"></i></button>
+                    </div>`).join('') || '<div class="chat-empty">Aucun salon.</div>';
+            } catch (e) { box.innerHTML = '<div class="chat-empty">Erreur.</div>'; }
+        }
+
+        async function deleteAdminRoom(id) {
+            if (!confirm('Supprimer ce salon ?')) return;
+            try {
+                const res = await fetch(`/api/admin/rooms/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` } });
+                if (res.ok) { showNotification('Salon supprimé', 'success'); loadAdminRooms(); }
                 else { const d = await res.json(); showNotification(d.error || 'Erreur', 'error'); }
             } catch (e) { showNotification('Erreur', 'error'); }
         }
@@ -4945,7 +5032,10 @@
             if (page === 'admin') {
                 if (!currentUser || currentUser.role !== 'admin') { showNotification('Accès réservé admin', 'error'); showPage('feed'); return; }
                 loadAdminUsers();
+                loadAdminPosts();
                 loadAdminProducts();
+                loadAdminOrders();
+                loadAdminRooms();
                 switchAdminTab('users');
             }
             if (page === 'profile' && currentUser) showProfile();

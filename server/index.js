@@ -850,6 +850,42 @@ app.delete('/api/admin/products/:id', auth, (req, res) => {
     res.json({ success: true });
 });
 
+// ============ ADMIN (suite) ============
+app.get('/api/admin/posts', auth, (req, res) => {
+    if (req.user.role !== 'admin') return res.status(403).json({ error: 'Accès réservé admin' });
+    const posts = db.prepare('SELECT p.*, u.username, u.display_name FROM posts p JOIN users u ON u.id = p.user_id ORDER BY p.created_at DESC').all();
+    res.json(posts);
+});
+
+app.delete('/api/admin/users/:id', auth, (req, res) => {
+    if (req.user.role !== 'admin') return res.status(403).json({ error: 'Accès réservé admin' });
+    if (Number(req.params.id) === req.user.id) return res.status(400).json({ error: 'Impossible de supprimer ton propre compte' });
+    db.prepare('DELETE FROM users WHERE id = ?').run(req.params.id);
+    res.json({ success: true });
+});
+
+app.get('/api/admin/orders', auth, (req, res) => {
+    if (req.user.role !== 'admin') return res.status(403).json({ error: 'Accès réservé admin' });
+    const orders = db.prepare('SELECT o.*, u.username, u.display_name FROM orders o JOIN users u ON u.id = o.user_id ORDER BY o.created_at DESC').all();
+    const enriched = orders.map(o => {
+        o.items = db.prepare('SELECT oi.*, p.name FROM order_items oi JOIN products p ON p.id = oi.product_id WHERE oi.order_id = ?').all(o.id);
+        return o;
+    });
+    res.json(enriched);
+});
+
+app.get('/api/admin/rooms', auth, (req, res) => {
+    if (req.user.role !== 'admin') return res.status(403).json({ error: 'Accès réservé admin' });
+    const rooms = db.prepare('SELECT r.*, u.username AS creator FROM chat_rooms r LEFT JOIN users u ON u.id = r.created_by ORDER BY r.created_at DESC').all();
+    res.json(rooms);
+});
+
+app.delete('/api/admin/rooms/:id', auth, (req, res) => {
+    if (req.user.role !== 'admin') return res.status(403).json({ error: 'Accès réservé admin' });
+    db.prepare('DELETE FROM chat_rooms WHERE id = ?').run(req.params.id);
+    res.json({ success: true });
+});
+
 // ============ GLOBAL ERROR HANDLER ============
 app.use((err, req, res, next) => {
     console.error('❌ Erreur:', err.message || err);
