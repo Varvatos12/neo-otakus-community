@@ -1,13 +1,27 @@
 services:
   - type: web
     name: neo-otakus
-    env: node
-    buildCommand: npm install
-    startCommand: node server/index.js
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm install --no-audit --no-fund
+    startCommand: npm start
+    healthCheckPath: /api/stats
     envVars:
       - key: NODE_ENV
         value: production
-      - key: PORT
-        value: 10000
-    healthCheckPath: /api/stats
-
+      - key: JWT_SECRET
+        generateValue: true
+      # Données persistantes (base SQLite + uploads).
+      # Sur le plan free, le disque n'est pas autorisé et les données sont
+      # perdues à chaque redéploiement ou redémarrage.
+      # Pour les garder : passe le service en plan payant (starter), puis
+      # décommente le disque et les deux variables ci-dessous.
+      # disk:
+      #   name: neo-otakus-data
+      #   mountPath: /var/data
+      #   sizeGB: 1
+      # - key: DATA_DIR
+      #   value: /var/data/data
+      # - key: UPLOADS_DIR
+      #   value: /var/data/uploads

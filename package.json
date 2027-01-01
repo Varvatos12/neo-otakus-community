@@ -3,6 +3,9 @@
     "version": "2.0.0",
     "description": "Neo Otakus - La communauté anime ultime avec animations 3D, vidéos, jeux, boutique & chat",
     "main": "server/index.js",
+    "engines": {
+        "node": ">=20.0.0"
+    },
     "scripts": {
         "start": "node server/index.js",
         "dev": "node server/index.js"
