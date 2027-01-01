@@ -8,10 +8,8 @@
     <meta name="description" content="Neo Otakus - Plateforme communautaire anime avec animations 3D, vidéos et réseau social pour fans d'anime">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Noto+Sans+JP:wght@300;400;700&family=Rajdhani:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=Orbitron:wght@400;700;900&family=Noto+Sans+JP:wght@300;400;700&family=Rajdhani:wght@300;400;600;700&family=Zen+Maru+Gothic:wght@400;700;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
     <style>
         * {
             margin: 0;
@@ -20,16 +18,16 @@
         }
         
          :root {
-            --neon-pink: #ff2d95;
-            --neon-blue: #00d4ff;
-            --neon-purple: #b300ff;
-            --neon-green: #00ff88;
-            --neon-yellow: #ffe600;
-            --bg-dark: #0a0a1a;
-            --bg-card: rgba(15, 15, 40, 0.85);
-            --text-primary: #fff;
-            --text-secondary: rgba(255, 255, 255, 0.7);
-            --border-glow: rgba(0, 212, 255, 0.3);
+            --neon-pink: #ff5f95;
+            --neon-blue: #ffb23f;
+            --neon-purple: #a56bff;
+            --neon-green: #45e0c0;
+            --neon-yellow: #ffd873;
+            --bg-dark: #0d0719;
+            --bg-card: rgba(26, 15, 44, 0.82);
+            --text-primary: #fff7ef;
+            --text-secondary: rgba(255, 236, 224, 0.72);
+            --border-glow: rgba(255, 178, 63, 0.28);
         }
         
         html {
@@ -2942,20 +2940,439 @@
                 display: none !important;
             }
         }
+
+        /* ============================================================
+           NEO OTAKUS V3 - THÈME « SAKURA NIGHT »
+           Palette otaku : sakura, ambre, violet, menthe + décorations
+           ============================================================ */
+        :root {
+            --sakura: #ff5f95;
+            --sakura-soft: #ffa6c4;
+            --amber: #ffb23f;
+            --violet: #a56bff;
+            --teal: #45e0c0;
+            --cream: #fff3e0;
+            --font-display: 'Mochiy Pop One', 'Zen Maru Gothic', 'Orbitron', sans-serif;
+            --font-jp: 'Zen Maru Gothic', 'Noto Sans JP', sans-serif;
+        }
+
+        body {
+            font-family: 'Rajdhani', 'Zen Maru Gothic', 'Noto Sans JP', sans-serif;
+            background:
+                radial-gradient(circle at 10% 6%, rgba(255, 95, 149, 0.20), transparent 40%),
+                radial-gradient(circle at 90% 10%, rgba(255, 178, 63, 0.14), transparent 38%),
+                radial-gradient(circle at 50% 105%, rgba(165, 107, 255, 0.22), transparent 46%),
+                var(--bg-dark);
+            background-attachment: fixed;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            background-image:
+                radial-gradient(rgba(255, 236, 224, 0.05) 1px, transparent 1px),
+                repeating-linear-gradient(45deg, rgba(255, 178, 63, 0.025) 0 2px, transparent 2px 22px);
+            background-size: 26px 26px, auto;
+        }
+
+        ::selection { background: var(--sakura); color: #1a0a14; }
+        ::-webkit-scrollbar-thumb { background: linear-gradient(var(--sakura), var(--amber)); }
+        ::-webkit-scrollbar-track { background: #120a22; }
+
+        /* ---------- PÉTALES DE SAKURA ---------- */
+        .petals { position: fixed; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
+        .petal {
+            position: absolute; top: -10vh; width: 13px; height: 13px;
+            background: linear-gradient(135deg, #ffe0ec, #ff7fae);
+            border-radius: 100% 0 100% 0;
+            opacity: 0.75;
+            filter: drop-shadow(0 0 6px rgba(255, 120, 170, 0.55));
+            animation: petalFall linear infinite;
+            will-change: transform;
+        }
+        @keyframes petalFall {
+            0% { transform: translate3d(0, -12vh, 0) rotate(0deg); }
+            100% { transform: translate3d(var(--drift, 60px), 112vh, 0) rotate(720deg); }
+        }
+
+        /* ---------- TEXTE JAPONAIS VERTICAL ---------- */
+        .jp-vertical {
+            position: fixed; right: 12px; top: 42%;
+            writing-mode: vertical-rl;
+            font-family: var(--font-jp); font-weight: 700; font-size: 0.78rem;
+            letter-spacing: 0.4em; color: rgba(255, 190, 120, 0.32);
+            z-index: 3; pointer-events: none; user-select: none;
+        }
+        .jp-vertical.left { left: 12px; right: auto; color: rgba(255, 140, 180, 0.28); }
+
+        /* ---------- NAVBAR ---------- */
+        .navbar {
+            padding: 0.65rem 1.6rem;
+            background: rgba(13, 7, 25, 0.80);
+            border-bottom: 1px solid rgba(255, 178, 63, 0.24);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
+            backdrop-filter: blur(22px) saturate(140%);
+            -webkit-backdrop-filter: blur(22px) saturate(140%);
+        }
+        .nav-logo {
+            font-family: var(--font-display);
+            font-size: 1.05rem;
+            letter-spacing: 0.5px;
+            white-space: nowrap;
+            flex-shrink: 0;
+            cursor: pointer;
+            background: linear-gradient(120deg, #ff7bac, #ffd58a, #c79bff);
+            background-size: 300% 300%;
+            animation: gradientShift 4s ease infinite;
+            -webkit-background-clip: text; background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .nav-logo i {
+            font-size: 1.55rem;
+            color: var(--sakura);
+            text-shadow: 0 0 16px rgba(255, 95, 149, 0.85);
+            -webkit-text-fill-color: initial;
+            transition: transform 0.4s;
+        }
+        .nav-logo:hover i { transform: translateY(-2px) rotate(-6deg) scale(1.08); }
+        .nav-links { gap: 0.7rem; }
+        .nav-links a {
+            display: inline-flex; align-items: center; gap: 0.35rem;
+            font-size: 0.8rem; white-space: nowrap;
+            font-family: 'Rajdhani', sans-serif;
+        }
+        .nav-links a.active { color: var(--neon-yellow); }
+        .nav-links a.active::after { width: 100%; }
+        .nav-actions { flex-shrink: 0; }
+        #authButtons { display: flex; align-items: center; gap: 0.6rem; }
+        .btn-neon {
+            border-radius: 999px;
+            border-width: 1.5px;
+            white-space: nowrap;
+            padding: 0.45rem 0.85rem;
+            font-size: 0.68rem;
+        }
+        .btn-neon-green { border-color: var(--neon-green); color: var(--neon-green); }
+        .btn-neon-green:hover { background: var(--neon-green); color: var(--bg-dark); box-shadow: 0 0 22px var(--neon-green); }
+        .user-avatar-nav {
+            width: 40px; height: 40px; border-radius: 50%;
+            border: 2px solid var(--neon-yellow);
+            object-fit: cover; cursor: pointer;
+            box-shadow: 0 0 14px rgba(255, 216, 115, 0.45);
+        }
+        .cart-btn { position: relative; padding: 0.55rem 0.85rem; }
+        .mobile-menu-btn { background: none; border: none; color: var(--neon-yellow); font-size: 1.4rem; cursor: pointer; display: none; }
+
+        /* ---------- HERO ---------- */
+        .hero {
+            padding: 7.2rem 2rem 5rem;
+            overflow: hidden;
+            text-align: left;
+        }
+        .hero-bg-sun {
+            position: absolute; top: 50%; left: 50%;
+            width: min(680px, 85vw); aspect-ratio: 1; border-radius: 50%;
+            background: radial-gradient(circle at 50% 45%, rgba(255, 95, 149, 0.34), rgba(255, 178, 63, 0.16) 50%, transparent 70%);
+            filter: blur(18px);
+            transform: translate(-50%, -50%);
+            animation: sunPulse 7s ease-in-out infinite;
+            pointer-events: none;
+        }
+        @keyframes sunPulse {
+            0%, 100% { opacity: 0.75; transform: translate(-50%, -50%) scale(1); }
+            50% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); }
+        }
+        .hero-kanji {
+            position: absolute; right: 1%; bottom: 2%;
+            font-family: var(--font-jp); font-weight: 900;
+            font-size: clamp(6rem, 17vw, 15rem); line-height: 1;
+            color: rgba(255, 178, 63, 0.06);
+            letter-spacing: -0.04em; pointer-events: none; user-select: none; z-index: 0;
+        }
+        .hero-inner {
+            position: relative; z-index: 2;
+            display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+            gap: 2.5rem; align-items: center;
+            max-width: 1240px; width: 100%; margin: 0 auto;
+        }
+        .hero-content { max-width: 640px; }
+        .hero-badge {
+            border: 1px solid rgba(255, 178, 63, 0.55);
+            color: var(--neon-yellow);
+            background: rgba(255, 178, 63, 0.08);
+            font-family: var(--font-jp);
+            letter-spacing: 0.25em;
+            animation: badgeGlow 2.6s ease-in-out infinite;
+        }
+        @keyframes badgeGlow {
+            0%, 100% { box-shadow: 0 0 10px rgba(255, 178, 63, 0.35); }
+            50% { box-shadow: 0 0 30px rgba(255, 95, 149, 0.5), 0 0 60px rgba(255, 178, 63, 0.25); }
+        }
+        .hero h1 {
+            font-family: var(--font-display);
+            font-size: clamp(2.3rem, 5vw, 4.1rem);
+            line-height: 1.18;
+            letter-spacing: 0.5px;
+            background: linear-gradient(120deg, #ff7bac, #ffd58a 35%, #ff9a6b 55%, #c79bff 85%);
+            background-size: 300% 300%;
+            -webkit-background-clip: text; background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: gradientMove 7s ease infinite;
+        }
+        .hero h1 .jp-accent {
+            display: block;
+            font-family: var(--font-jp);
+            font-size: 0.52em;
+            letter-spacing: 0.3em;
+            margin-top: 0.35rem;
+            color: var(--neon-yellow);
+            -webkit-text-fill-color: var(--neon-yellow);
+            text-shadow: 0 0 22px rgba(255, 178, 63, 0.55);
+            animation: none;
+        }
+        .hero p { font-size: 1.15rem; color: var(--text-secondary); max-width: 560px; }
+        .hero-actions { justify-content: flex-start; }
+        .btn-hero {
+            border-radius: 999px;
+            font-family: var(--font-display);
+            letter-spacing: 0.5px;
+            font-size: 0.92rem;
+        }
+        .btn-hero-primary {
+            background: linear-gradient(135deg, #ff5f95, #ff8a5c 55%, #ffb23f);
+            box-shadow: 0 12px 34px rgba(255, 95, 149, 0.35);
+        }
+        .btn-hero-primary:hover { box-shadow: 0 16px 50px rgba(255, 140, 90, 0.55); }
+        .btn-hero-secondary {
+            border-color: var(--amber); color: var(--neon-yellow);
+            background: rgba(255, 178, 63, 0.06);
+        }
+        .hero-art {
+            position: relative; display: flex; justify-content: center;
+            animation: floaty 6s ease-in-out infinite;
+        }
+        .hero-art::before {
+            content: ''; position: absolute;
+            width: 115%; aspect-ratio: 1; border-radius: 50%;
+            background: radial-gradient(circle, rgba(255, 95, 149, 0.42), rgba(255, 178, 63, 0.14) 55%, transparent 72%);
+            filter: blur(12px);
+            animation: sunPulse 5s ease-in-out infinite;
+        }
+        .hero-art-frame {
+            position: relative;
+            width: min(100%, 400px); aspect-ratio: 1;
+            border-radius: 36px; overflow: hidden;
+            border: 2px solid rgba(255, 178, 63, 0.5);
+            box-shadow: 0 26px 70px rgba(0, 0, 0, 0.55), 0 0 60px rgba(255, 95, 149, 0.28);
+            background: #140b26;
+        }
+        .hero-art-frame img {
+            width: 100%; height: 100%; object-fit: cover;
+            transform: scale(1.28);
+            transition: transform 0.6s ease;
+        }
+        .hero-art:hover .hero-art-frame img { transform: scale(1.34) rotate(1.5deg); }
+        .hero-sticker {
+            position: absolute; z-index: 3;
+            font-family: var(--font-jp); font-weight: 700; font-size: 0.82rem;
+            padding: 0.45rem 0.85rem; border-radius: 16px;
+            background: rgba(20, 10, 36, 0.9);
+            border: 1px solid var(--border-glow);
+            color: var(--neon-yellow);
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+            animation: floaty 4.5s ease-in-out infinite;
+        }
+        .hero-sticker.s1 { top: 6%; left: -5%; color: var(--sakura); animation-delay: 0.2s; }
+        .hero-sticker.s2 { top: 32%; right: -5%; animation-delay: 1.2s; }
+        .hero-sticker.s3 { bottom: 14%; left: -6%; color: var(--teal); animation-delay: 0.8s; }
+        .hero-sticker.s4 { bottom: 4%; right: 2%; color: var(--violet); animation-delay: 1.6s; }
+        @keyframes floaty {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        .scroll-indicator { color: var(--neon-yellow); }
+
+        /* ---------- CONTENU PRINCIPAL ---------- */
+        .main-content { padding: 6.4rem 2rem 3rem; }
+        .otaku-ticker {
+            overflow: hidden; margin-bottom: 1.2rem; padding: 0.55rem 0;
+            border: 1px solid rgba(255, 178, 63, 0.22); border-radius: 999px;
+            background: linear-gradient(90deg, rgba(255, 95, 149, 0.14), rgba(255, 178, 63, 0.10), rgba(165, 107, 255, 0.14));
+            -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+            mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+        }
+        .otaku-ticker-track {
+            display: flex; width: max-content;
+            animation: marquee 30s linear infinite;
+            font-family: var(--font-jp); font-weight: 700; font-size: 0.82rem;
+            letter-spacing: 0.18em; color: var(--cream); white-space: nowrap;
+        }
+        .otaku-ticker-track span { padding-right: 2.4rem; }
+        .otaku-ticker:hover .otaku-ticker-track { animation-play-state: paused; }
+        @keyframes marquee { to { transform: translateX(-50%); } }
+
+        /* ---------- STATS ---------- */
+        .stats-bar { padding: 0.2rem 0 1.6rem; gap: 1rem; }
+        .stat-item {
+            position: relative; overflow: hidden;
+            min-width: 128px; padding: 0.9rem 1.3rem;
+            border-radius: 18px;
+            border: 1px solid rgba(255, 178, 63, 0.22);
+            background: linear-gradient(160deg, rgba(38, 20, 62, 0.92), rgba(20, 10, 36, 0.88));
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3);
+            transition: transform 0.3s, box-shadow 0.3s, border-color 0.3s;
+        }
+        .stat-item::before {
+            content: ''; position: absolute; inset: 0;
+            background: radial-gradient(circle at 50% 0%, rgba(255, 95, 149, 0.28), transparent 70%);
+            pointer-events: none;
+        }
+        .stat-item:hover { transform: translateY(-4px); border-color: var(--sakura); box-shadow: 0 16px 36px rgba(255, 95, 149, 0.2); }
+        .stat-number { background: linear-gradient(135deg, var(--sakura), var(--amber)); -webkit-background-clip: text; background-clip: text; }
+        .stat-label { color: var(--text-secondary); font-weight: 600; }
+
+        /* ---------- TITRES DE SECTION ---------- */
+        .section-title {
+            font-family: var(--font-display);
+            font-size: 1.3rem;
+            letter-spacing: 0.5px;
+            color: var(--cream);
+            flex-wrap: wrap;
+        }
+        .section-title i { color: var(--sakura); filter: drop-shadow(0 0 8px rgba(255, 95, 149, 0.6)); }
+        .section-title .jp-sub {
+            font-family: var(--font-jp); font-weight: 700; font-size: 0.7rem;
+            letter-spacing: 0.35em; color: rgba(255, 236, 224, 0.5);
+            padding-left: 0.7rem;
+            border-left: 1px solid rgba(255, 178, 63, 0.4);
+        }
+
+        /* ---------- CARTES & BOUTONS ---------- */
+        .post-card, .create-post-card, .product-card, .game-card, .chat-sidebar, .chat-main, .profile-header, .music-player, #cartSection {
+            border-radius: 20px;
+            border: 1px solid rgba(255, 178, 63, 0.18);
+            background: linear-gradient(160deg, rgba(34, 19, 58, 0.88), rgba(16, 9, 30, 0.92));
+            box-shadow: 0 12px 34px rgba(0, 0, 0, 0.32);
+            -webkit-backdrop-filter: blur(14px);
+            backdrop-filter: blur(14px);
+        }
+        .post-card { transition: transform 0.35s, box-shadow 0.35s, border-color 0.35s; }
+        .post-card::after {
+            content: '✿';
+            position: absolute; top: 10px; right: 14px;
+            color: rgba(255, 95, 149, 0.35); font-size: 1.1rem;
+            transition: transform 0.5s, color 0.5s;
+            pointer-events: none;
+        }
+        .post-card:hover::after { transform: rotate(120deg) scale(1.2); color: var(--sakura); }
+        .post-card:hover, .create-post-card:hover, .product-card:hover, .game-card:hover {
+            border-color: rgba(255, 95, 149, 0.55);
+            box-shadow: 0 18px 46px rgba(0, 0, 0, 0.42), 0 0 28px rgba(255, 95, 149, 0.18);
+        }
+        .post-card::before { height: 3px; background: linear-gradient(90deg, var(--sakura), var(--amber), var(--violet)); }
+        .post-title { font-family: var(--font-display); font-weight: 400; color: var(--cream); }
+        .post-tag {
+            background: rgba(255, 178, 63, 0.12);
+            color: var(--neon-yellow);
+            border: 1px solid rgba(255, 178, 63, 0.28);
+        }
+        .create-post-input:focus, .search-bar input:focus, .comment-input input:focus { border-color: var(--amber); box-shadow: 0 0 16px rgba(255, 178, 63, 0.2); }
+        .create-post-option:hover { background: rgba(255, 178, 63, 0.12); color: var(--neon-yellow); }
+        .category-btn:hover, .category-btn.active {
+            border-color: var(--amber); color: var(--neon-yellow);
+            background: rgba(255, 178, 63, 0.1);
+            box-shadow: 0 0 18px rgba(255, 178, 63, 0.25);
+        }
+        .btn-submit, .btn-add-cart {
+            background: linear-gradient(135deg, var(--sakura), var(--amber)) !important;
+            color: #1f0d16 !important;
+            border-radius: 999px !important;
+            font-family: var(--font-display) !important;
+            letter-spacing: 0.4px;
+            box-shadow: 0 8px 24px rgba(255, 140, 110, 0.3);
+        }
+        .btn-submit:hover, .btn-add-cart:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(255, 140, 110, 0.45); }
+        .product-category { color: var(--sakura); }
+        .product-price { color: var(--neon-green); }
+        .comment-input button, .chat-input-area button, .search-bar button {
+            background: linear-gradient(135deg, var(--sakura), var(--amber));
+            color: #1f0d16;
+        }
+        .chat-msg.sent { background: linear-gradient(135deg, rgba(255, 95, 149, 0.35), rgba(255, 178, 63, 0.25)); }
+        .quiz-option.correct { border-color: var(--neon-green); }
+        .page-tab.active { animation: pageIn 0.45s ease both; }
+        @keyframes pageIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+        .posts-container .post-card { animation: fadeUp 0.45s ease both; }
+        .shop-grid .product-card { animation: fadeUp 0.45s ease both; }
+        .posts-container .post-card:nth-child(2), .shop-grid .product-card:nth-child(2) { animation-delay: 0.06s; }
+        .posts-container .post-card:nth-child(3), .shop-grid .product-card:nth-child(3) { animation-delay: 0.12s; }
+        .posts-container .post-card:nth-child(4), .shop-grid .product-card:nth-child(4) { animation-delay: 0.18s; }
+        .comment-avatar { background: linear-gradient(135deg, var(--violet), var(--sakura)); }
+        .profile-banner { border-radius: 20px 20px 0 0; }
+
+        /* ---------- RESPONSIVE ---------- */
+        @media (max-width: 1200px) {
+            .jp-vertical { display: none; }
+        }
+        @media (max-width: 1150px) {
+            .nav-links { display: none; }
+            .nav-links.open {
+                display: flex; flex-direction: column; align-items: flex-start;
+                position: absolute; top: 100%; left: 0; right: 0;
+                padding: 1.2rem 1.6rem; gap: 0.2rem;
+                background: rgba(13, 7, 25, 0.97);
+                border-bottom: 1px solid var(--border-glow);
+                -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+            }
+            .nav-links.open a { padding: 0.6rem 0; }
+            .mobile-menu-btn { display: inline-flex; align-items: center; justify-content: center; }
+        }
+        @media (max-width: 960px) {
+            .hero { padding: 6.2rem 1.2rem 4rem; }
+            .hero-inner { grid-template-columns: 1fr; text-align: center; gap: 2.2rem; }
+            .hero-content { margin: 0 auto; }
+            .hero p { margin-left: auto; margin-right: auto; }
+            .hero-actions { justify-content: center; }
+            .hero-art-frame { width: min(78vw, 300px); }
+            .hero-sticker.s1, .hero-sticker.s3 { left: 0; }
+            .hero-sticker.s2, .hero-sticker.s4 { right: 0; }
+            .main-content { padding: 5.8rem 1rem 2rem; }
+        }
+        @media (max-width: 560px) {
+            .navbar { padding: 0.55rem 0.8rem; }
+            .nav-logo { font-size: 1rem; gap: 8px; }
+            .nav-logo i { font-size: 1.3rem; }
+            #authButtons .btn-label { display: none; }
+            #authButtons .btn-neon { padding: 0.5rem 0.75rem; }
+            .stat-item { min-width: 100px; padding: 0.7rem 0.9rem; }
+            .section-title .jp-sub { display: none; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .petal, .hero-art, .hero-bg-sun, .otaku-ticker-track, .hero-sticker { animation: none !important; }
+        }
     </style>
 </head>
 
 <body>
     <canvas id="three-canvas"></canvas>
     <div class="particle-overlay"></div>
+    <div class="petals" id="petals" aria-hidden="true"></div>
+    <div class="jp-vertical left" aria-hidden="true">花鳥風月・オタクの集い</div>
+    <div class="jp-vertical" aria-hidden="true">ネオ・オタクスへようこそ</div>
     <div class="notification" id="notification"></div>
 
     <!-- NAVBAR -->
     <nav class="navbar">
-        <div class="nav-logo" onclick="showPage('feed')">
-            <i class="fas fa-crown"></i><span>NEO OTAKUS</span>
+        <div class="nav-logo" onclick="goHome()" role="button" tabindex="0" title="Retour à l'accueil">
+            <i class="fas fa-torii-gate"></i><span>NEO OTAKUS</span>
         </div>
         <div class="nav-links" id="navLinks">
+            <a onclick="goHome()"><i class="fas fa-torii-gate"></i> Accueil</a>
             <a class="active" onclick="showPage('feed')"><i class="fas fa-home"></i> Feed</a>
             <a onclick="showPage('videos')"><i class="fas fa-video"></i> Vidéos</a>
             <a onclick="showPage('shop')"><i class="fas fa-store"></i> Shop</a>
@@ -2964,39 +3381,60 @@
             <a onclick="showPage('chat')"><i class="fas fa-comment"></i> Chat</a>
         </div>
         <div class="nav-actions">
-            <button class="btn-neon cart-btn" onclick="showPage('shop')">
+            <button class="btn-neon cart-btn" onclick="showPage('shop')" title="Voir le panier" aria-label="Voir le panier">
                 <i class="fas fa-shopping-cart"></i>
                 <span class="cart-badge" id="cartBadge" style="display:none">0</span>
             </button>
             <div id="authButtons">
-                <button class="btn-neon btn-neon-pink" onclick="openModal('login')"><i class="fas fa-sign-in-alt"></i> Connexion</button>
-                <button class="btn-neon btn-neon-green" onclick="openModal('register')"><i class="fas fa-user-plus"></i></button>
+                <button class="btn-neon btn-neon-pink" onclick="openModal('login')" title="Se connecter"><i class="fas fa-sign-in-alt"></i> Connexion</button>
+                <button class="btn-neon btn-neon-green" onclick="openModal('register')" title="Créer un compte" aria-label="Créer un compte"><i class="fas fa-user-plus"></i><span class="btn-label"> Inscription</span></button>
             </div>
-            <div id="userMenu" style="display:none;display:none;align-items:center;gap:0.6rem;">
+            <div id="userMenu" style="display:none;align-items:center;gap:0.6rem;">
                 <span id="userLevelBadge" style="font-size:0.75rem;color:var(--neon-yellow);font-weight:700;"></span>
-                <img id="navAvatar" class="user-avatar-nav" onclick="showProfile()" src="" alt="Avatar">
-                <button class="btn-neon" onclick="logout()" style="padding:0.3rem 0.8rem;font-size:0.7rem;"><i class="fas fa-sign-out-alt"></i></button>
+                <img id="navAvatar" class="user-avatar-nav" onclick="showProfile()" src="" alt="Avatar" title="Mon profil">
+                <button class="btn-neon" onclick="logout()" title="Se déconnecter" aria-label="Se déconnecter" style="padding:0.35rem 0.7rem;font-size:0.75rem;"><i class="fas fa-sign-out-alt"></i></button>
             </div>
-            <button class="mobile-menu-btn" onclick="toggleMobileMenu()" style="background:none;border:none;color:var(--text-primary);font-size:1.5rem;cursor:pointer;display:none;"><i class="fas fa-bars"></i></button>
+            <button class="mobile-menu-btn" onclick="toggleMobileMenu()" title="Menu" aria-label="Ouvrir le menu"><i class="fas fa-bars"></i></button>
         </div>
     </nav>
 
     <!-- HERO -->
     <section class="hero" id="heroSection">
-        <div class="hero-content">
-            <div class="hero-badge"><i class="fas fa-fire"></i> La Nouvelle Génération</div>
-            <h1>Bienvenue dans<br>l'Ère Neo Otakus</h1>
-            <p>🌟 Le réseau social ultime pour les passionnés d'anime.<br>Partage tes vidéos, joue, achète, discute et discover la musique OST</p>
-            <div class="hero-actions">
-                <button class="btn-hero btn-hero-primary" onclick="showPage('feed')"><i class="fas fa-rocket"></i> Explorer</button>
-                <button class="btn-hero btn-hero-secondary" onclick="openModal('register')"><i class="fas fa-user-plus"></i> Rejoindre</button>
+        <div class="hero-bg-sun" aria-hidden="true"></div>
+        <div class="hero-kanji" aria-hidden="true">オタク</div>
+        <div class="hero-inner">
+            <div class="hero-content">
+                <div class="hero-badge"><i class="fas fa-fire"></i> La Nouvelle Génération Otaku</div>
+                <h1>Bienvenue dans<br>l'Ère Neo Otakus<span class="jp-accent">ネオ・オタクスへようこそ</span></h1>
+                <p>🌸 Le réseau social ultime pour les passionnés d'anime.<br>Partage tes vidéos, joue, achète, discute et découvre les meilleures OST.</p>
+                <div class="hero-actions">
+                    <button class="btn-hero btn-hero-primary" onclick="showPage('feed')"><i class="fas fa-rocket"></i> Explorer</button>
+                    <button class="btn-hero btn-hero-secondary" onclick="openModal('register')"><i class="fas fa-user-plus"></i> Rejoindre</button>
+                </div>
+            </div>
+            <div class="hero-art">
+                <span class="hero-sticker s1">推し ✦</span>
+                <span class="hero-sticker s2">アニメ</span>
+                <span class="hero-sticker s3">🌸 カワイイ</span>
+                <span class="hero-sticker s4">漫画 × 音楽</span>
+                <div class="hero-art-frame">
+                    <img src="/assets/hero-otaku.jpg" alt="Otaku girl avec un bol de nouilles et des pétales de sakura">
+                </div>
             </div>
         </div>
-        <div class="scroll-indicator" onclick="showPage('feed')"><i class="fas fa-chevron-down"></i></div>
+        <div class="scroll-indicator" onclick="showPage('feed')" title="Descendre vers le feed" aria-label="Descendre vers le feed"><i class="fas fa-chevron-down"></i></div>
     </section>
 
     <!-- MAIN CONTENT -->
     <div class="main-content" id="mainContent" style="display:none;">
+        <!-- BANDEAU DÉFILANT OTAKU -->
+        <div class="otaku-ticker" aria-hidden="true">
+            <div class="otaku-ticker-track">
+                <span>✿ NEO OTAKUS</span><span>アニメ</span><span>✦ FEED COMMUNAUTAIRE</span><span>推し</span><span>✿ SHOP OTAKU</span><span>漫画</span><span>✦ MINI-JEUX</span><span>音楽 OST</span><span>✿ カワイイ</span><span>✦ CHAT</span>
+                <span>✿ NEO OTAKUS</span><span>アニメ</span><span>✦ FEED COMMUNAUTAIRE</span><span>推し</span><span>✿ SHOP OTAKU</span><span>漫画</span><span>✦ MINI-JEUX</span><span>音楽 OST</span><span>✿ カワイイ</span><span>✦ CHAT</span>
+            </div>
+        </div>
+
         <!-- STATS -->
         <div class="stats-bar">
             <div class="stat-item">
@@ -3023,7 +3461,7 @@
 
         <!-- PAGE: FEED -->
         <div class="page-tab active" id="page-feed">
-            <h2 class="section-title"><i class="fas fa-newspaper"></i> Feed Communautaire</h2>
+            <h2 class="section-title"><i class="fas fa-newspaper"></i> Feed Communautaire<span class="jp-sub">フィード</span></h2>
             <div class="categories" id="feedCategories">
                 <button class="category-btn active" onclick="loadFeed('all',this)">🔥 Tendance</button>
                 <button class="category-btn" onclick="loadFeed('trending',this)">⚡ Populaire</button>
@@ -3053,14 +3491,14 @@
 
         <!-- PAGE: VIDEOS -->
         <div class="page-tab" id="page-videos">
-            <h2 class="section-title"><i class="fas fa-video"></i> Vidéos Otaku</h2>
+            <h2 class="section-title"><i class="fas fa-video"></i> Vidéos Otaku<span class="jp-sub">動画</span></h2>
             <button class="btn-neon btn-neon-pink" onclick="openModal('video')" style="margin-bottom:1rem;"><i class="fas fa-upload"></i> Publier une Vidéo</button>
             <div class="posts-container" id="videosContainer"></div>
         </div>
 
         <!-- PAGE: SHOP -->
         <div class="page-tab" id="page-shop">
-            <h2 class="section-title"><i class="fas fa-store"></i> Boutique Otaku</h2>
+            <h2 class="section-title"><i class="fas fa-store"></i> Boutique Otaku<span class="jp-sub">ショップ</span></h2>
             <div class="categories" id="shopCategories">
                 <button class="category-btn active" onclick="loadShop('all',this)">🎊 Tout</button>
                 <button class="category-btn" onclick="loadShop('figurine',this)">📦 Figurines</button>
@@ -3078,7 +3516,7 @@
 
         <!-- PAGE: GAMES -->
         <div class="page-tab" id="page-games">
-            <h2 class="section-title"><i class="fas fa-gamepad"></i> Mini-Jeux</h2>
+            <h2 class="section-title"><i class="fas fa-gamepad"></i> Mini-Jeux<span class="jp-sub">ゲーム</span></h2>
             <div class="game-container">
                 <div class="game-card">
                     <div class="game-icon">🎌</div>
@@ -3111,7 +3549,7 @@
 
         <!-- PAGE: MUSIC -->
         <div class="page-tab" id="page-music">
-            <h2 class="section-title"><i class="fas fa-music"></i> Player OST Anime</h2>
+            <h2 class="section-title"><i class="fas fa-music"></i> Player OST Anime<span class="jp-sub">音楽</span></h2>
             <div class="categories" id="musicCategories">
                 <button class="category-btn active" onclick="loadMusic('all',this)">🎵 Tous</button>
             </div>
@@ -3120,7 +3558,7 @@
 
         <!-- PAGE: CHAT -->
         <div class="page-tab" id="page-chat">
-            <h2 class="section-title"><i class="fas fa-comment"></i> Messagerie Privée</h2>
+            <h2 class="section-title"><i class="fas fa-comment"></i> Messagerie Privée<span class="jp-sub">チャット</span></h2>
             <div class="search-bar">
                 <input id="chatSearch" placeholder="Rechercher un utilisateur..." onkeyup="searchUsers(this.value)">
                 <button onclick="searchUsers(document.getElementById('chatSearch').value)"><i class="fas fa-search"></i></button>
@@ -3337,6 +3775,7 @@
         document.addEventListener('DOMContentLoaded', init);
 
         function init() {
+            initPetals();
             initThreeJS();
             connectSocket();
             if (token) loadUser();
@@ -3371,18 +3810,49 @@
         }
 
         function toggleMobileMenu() {
-            const links = document.getElementById('navLinks');
-            links.style.display = links.style.display === 'flex' ? 'none' : 'flex';
-            if (links.style.display === 'flex') {
-                links.style.flexDirection = 'column';
-                links.style.position = 'absolute';
-                links.style.top = '100%';
-                links.style.left = '0';
-                links.style.right = '0';
-                links.style.background = 'rgba(10,10,26,0.95)';
-                links.style.padding = '1.5rem';
-                links.style.backdropFilter = 'blur(20px)';
-                links.style.webkitBackdropFilter = 'blur(20px)';
+            document.getElementById('navLinks').classList.toggle('open');
+        }
+
+        // ========== DÉCORATIONS & NAVIGATION ==========
+        function initPetals() {
+            const layer = document.getElementById('petals');
+            if (!layer) return;
+            const count = window.innerWidth < 768 ? 14 : 26;
+            const colors = ['#ffd0e0', '#ff8fb8', '#ffb7d1', '#ffe1ef'];
+            for (let i = 0; i < count; i++) {
+                const petal = document.createElement('span');
+                petal.className = 'petal';
+                const size = 8 + Math.random() * 10;
+                petal.style.left = (Math.random() * 100) + 'vw';
+                petal.style.width = size + 'px';
+                petal.style.height = size + 'px';
+                petal.style.opacity = (0.45 + Math.random() * 0.45).toFixed(2);
+                petal.style.background = `linear-gradient(135deg, ${colors[i % colors.length]}, #ff6ba0)`;
+                petal.style.animationDuration = (9 + Math.random() * 10).toFixed(1) + 's';
+                petal.style.animationDelay = (-Math.random() * 20).toFixed(1) + 's';
+                petal.style.setProperty('--drift', (Math.random() * 160 - 80).toFixed(0) + 'px');
+                layer.appendChild(petal);
+            }
+        }
+
+        function goHome() {
+            document.getElementById('mainContent').style.display = 'none';
+            document.getElementById('heroSection').style.display = 'flex';
+            document.querySelectorAll('.page-tab').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('active'));
+            document.getElementById('navLinks').classList.remove('open');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function sharePost(postId) {
+            const url = window.location.origin + '/?post=' + postId;
+            const done = () => showNotification('🔗 Lien copié ! Partage-le avec tes amis otaku', 'success');
+            if (navigator.share) {
+                navigator.share({ title: 'Neo Otakus', url }).catch(() => {});
+            } else if (navigator.clipboard) {
+                navigator.clipboard.writeText(url).then(done).catch(done);
+            } else {
+                done();
             }
         }
 
@@ -3422,7 +3892,7 @@
             const knot = new THREE.Mesh(
                 new THREE.TorusKnotGeometry(6, 1.8, 100, 16),
                 new THREE.MeshBasicMaterial({
-                    color: 0x00d4ff,
+                    color: 0xff5f95,
                     wireframe: true,
                     transparent: true,
                     opacity: 0.1
@@ -3432,7 +3902,7 @@
             scene.add(knot);
 
             const orbs = [];
-            const orbColors = [0xff2d95, 0x00d4ff, 0xb300ff, 0x00ff88, 0xffe600];
+            const orbColors = [0xff5f95, 0xffb23f, 0xa56bff, 0x45e0c0, 0xffd873];
             for (let i = 0; i < 6; i++) {
                 const orb = new THREE.Mesh(
                     new THREE.SphereGeometry(0.3 + Math.random() * 0.3, 8, 8),
@@ -3649,6 +4119,8 @@
             document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('active'));
             const link = document.querySelector(`.nav-links a[onclick*="${page}"]`);
             if (link) link.classList.add('active');
+            document.getElementById('navLinks').classList.remove('open');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
 
             if (page === 'feed') loadFeed();
             if (page === 'videos') loadFeed('video');
@@ -3796,7 +4268,7 @@
                         <button class="post-action" onclick="toggleComments(${p.id})">
                             <i class="fas fa-comment"></i><span>${p.comments_count || 0}</span>
                         </button>
-                        <button class="post-action"><i class="fas fa-retweet"></i> Partager</button>
+                        <button class="post-action" onclick="sharePost(${p.id})"><i class="fas fa-retweet"></i> Partager</button>
                         ${currentUser && (currentUser.id === p.user_id || currentUser.role === 'admin') ? `<button class="post-action" onclick="deletePost(${p.id})" style="color:var(--neon-pink);"><i class="fas fa-trash"></i></button>` : ''}
                     </div>
                     <div class="comments-section" id="comments-${p.id}">
@@ -3875,11 +4347,16 @@
 
         async function toggleLike(postId) {
             if (!currentUser) return openModal('login');
+            const post = posts.find(p => p.id === postId);
+            const wasLiked = post ? !!post.isLiked : false;
             try {
-                const res = await fetch(`/api/posts/${postId}/like`, { method:'POST', headers:{'Authorization':`Bearer ${token}`} });
+                const res = await fetch(`/api/posts/${postId}/like`, { method: wasLiked ? 'DELETE' : 'POST', headers:{'Authorization':`Bearer ${token}`} });
                 const data = await res.json();
+                if (post) { post.isLiked = !wasLiked; post.likes_count = data.likes; }
                 const countEl = document.getElementById(`likeCount-${postId}`);
                 if (countEl) countEl.textContent = data.likes;
+                const btn = countEl ? countEl.closest('.post-action') : null;
+                if (btn) btn.classList.toggle('liked', !wasLiked);
             } catch(e) { showNotification('Erreur', 'error'); }
         }
 
@@ -3891,9 +4368,13 @@
                     const res = await fetch(`/api/posts/${postId}/comments`);
                     const comments = await res.json();
                     const list = document.getElementById(`commentsList-${postId}`);
+                    if (!comments.length) {
+                        list.innerHTML = '<div style="color:var(--text-secondary);font-size:0.9rem;padding:0.4rem 0;">Aucun commentaire pour le moment. Sois le premier ! ✿</div>';
+                        return;
+                    }
                     list.innerHTML = comments.map(c => `
                         <div class="comment">
-                            <div class="comment-avatar"><i class="fas fa-user"></i></div>
+                            <div class="comment-avatar">${c.avatar ? `<img src="${c.avatar}" alt="">` : '<i class="fas fa-user"></i>'}</div>
                             <div class="comment-content">
                                 <div class="comment-author">${c.display_name || c.username}</div>
                                 <div class="comment-text">${c.content}</div>
@@ -3910,11 +4391,14 @@
             const content = input.value.trim();
             if (!content) return;
             try {
-                await fetch(`/api/posts/${postId}/comments`, { method:'POST', headers:{'Content-Type':'application/json','Authorization':`Bearer ${token}`}, body: JSON.stringify({ content }) });
+                const res = await fetch(`/api/posts/${postId}/comments`, { method:'POST', headers:{'Content-Type':'application/json','Authorization':`Bearer ${token}`}, body: JSON.stringify({ content }) });
+                if (!res.ok) throw new Error();
                 input.value = '';
-                toggleComments(postId);
-                loadFeed();
-            } catch(e) { showNotification('💬 Commentaire ajouté !', 'success'); }
+                showNotification('💬 Commentaire ajouté !', 'success');
+                await loadFeed(currentFilter);
+                const section = document.getElementById(`comments-${postId}`);
+                if (section && !section.classList.contains('show')) toggleComments(postId);
+            } catch(e) { showNotification('Erreur commentaire', 'error'); }
         }
 
         async function deletePost(postId) {
@@ -4367,269 +4851,18 @@
             }
         }
 
-        async function likePost(postId) {
-            try {
-                await fetch(`/api/posts/${postId}/like`, {
-                    method: 'POST'
-                });
-                const post = posts.find(p => p.id === postId);
-                if (post) post.likes += 1;
-                renderPosts();
-                updateStats();
-            } catch (err) {
-                // Optimistic update
-                const post = posts.find(p => p.id === postId);
-                if (post) post.likes += 1;
-                renderPosts();
-                updateStats();
-            }
-        }
-
-        // =============================================
-        // RENDER FUNCTIONS
-        // =============================================
-        function renderPosts() {
-            const container = document.getElementById('postsContainer');
-
-            let filteredPosts = posts;
-            if (currentFilter === 'video') {
-                filteredPosts = posts.filter(p => p.type === 'video');
-            } else if (currentFilter === 'nouveautes') {
-                filteredPosts = [...posts].sort((a, b) => new Date(b.date) - new Date(a.date));
-            } else if (currentFilter !== 'all') {
-                filteredPosts = posts.filter(p => p.tags && p.tags.some(t => t.toLowerCase().includes(currentFilter)));
-            }
-
-            if (filteredPosts.length === 0) {
-                container.innerHTML = `
-                    <div style="text-align:center;padding:4rem 2rem;color:var(--text-secondary);">
-                        <i class="fas fa-inbox" style="font-size:4rem;color:var(--neon-pink);margin-bottom:1rem;"></i>
-                        <h3 style="font-family:'Orbitron',sans-serif;margin-bottom:0.5rem;">Aucune publication</h3>
-                        <p>Sois le premier à partager quelque chose !</p>
-                    </div>
-                `;
-                return;
-            }
-
-            container.innerHTML = filteredPosts.map(post => `
-                <div class="post-card" data-post-id="${post.id}">
-                    <div class="post-header">
-                        <div class="post-avatar">
-                            <img src="${post.avatar || 'https://api.dicebear.com/7.x/bottts/svg?seed=' + post.author}" alt="${post.author}" onerror="this.parentElement.innerHTML='<i class=\\'fas fa-user\\' style=\\'color:var(--neon-blue);font-size:1.3rem;\\'></i>'" />
-                        </div>
-                        <div class="post-author-info">
-                            <div class="post-author">${post.author}</div>
-                            <div class="post-date">${formatDate(post.date)}</div>
-                        </div>
-                        ${post.type === 'video' ? '<span style="background:var(--neon-pink);padding:0.2rem 0.8rem;border-radius:4px;font-size:0.75rem;font-weight:700;text-transform:uppercase;"><i class="fas fa-video"></i> Vidéo</span>' : ''}
-                    </div>
-                    ${post.tags && post.tags.length > 0 ? `
-                        <div class="post-tags">
-                            ${post.tags.map(tag => `<span class="post-tag">#${tag}</span>`).join('')}
-                        </div>
-                    ` : ''}
-                    <h3 class="post-title">${post.title}</h3>
-                    <div class="post-content">${post.content}</div>
-                    ${post.type === 'video' ? `
-                        <div class="post-video-container">
-                            ${post.videoUrl ? 
-                                `<video controls>
-                                    <source src="${post.videoUrl}" type="video/mp4">
-                                    Ton navigateur ne supporte pas la vidéo.
-                                </video>` :
-                                `<div class="post-video-placeholder">
-                                    <i class="fas fa-video"></i>
-                                    <span>🎬 Vidéo prête à être lue</span>
-                                    <small style="opacity:0.5;">Upload une vidéo pour voir le lecteur</small>
-                                </div>`
-                            }
-                        </div>
-                    ` : ''}
-                    <div class="post-actions">
-                        <button class="post-action" onclick="likePost('${post.id}')">
-                            <i class="fas fa-heart"></i>
-                            <span>${post.likes || 0}</span>
-                        </button>
-                        <button class="post-action" onclick="toggleComments('${post.id}')">
-                            <i class="fas fa-comment"></i>
-                            <span>${post.comments || 0}</span>
-                        </button>
-                        <button class="post-action">
-                            <i class="fas fa-retweet"></i>
-                            <span>Partager</span>
-                        </button>
-                        <button class="post-action">
-                            <i class="fas fa-bookmark"></i>
-                            <span>Sauvegarder</span>
-                        </button>
-                    </div>
-                    <div class="comments-section" id="comments-${post.id}">
-                        <div id="commentsList-${post.id}"></div>
-                        <div class="comment-input">
-                            <input type="text" id="commentInput-${post.id}" placeholder="Écris un commentaire..." />
-                            <button onclick="addComment('${post.id}')"><i class="fas fa-paper-plane"></i></button>
-                        </div>
-                    </div>
-                </div>
-            `).join('');
-        }
-
-        function formatDate(dateStr) {
-            const date = new Date(dateStr);
-            const now = new Date();
-            const diff = now - date;
-            
-            if (diff < 60000) return 'À l\'instant';
-            if (diff < 3600000) return `${Math.floor(diff / 60000)} min`;
-            if (diff < 86400000) return `${Math.floor(diff / 3600000)}h`;
-            if (diff < 604800000) return `${Math.floor(diff / 86400000)}j`;
-            return date.toLocaleDateString('fr-FR');
-        }
-
-        async function toggleComments(postId) {
-            const section = document.getElementById(`comments-${postId}`);
-            section.classList.toggle('show');
-            
-            if (section.classList.contains('show')) {
-                try {
-                    const res = await fetch(`/api/posts/${postId}/comments`);
-                    const comments = await res.json();
-                    const list = document.getElementById(`commentsList-${postId}`);
-                    list.innerHTML = comments.map(c => `
-                        <div class="comment">
-                            <div class="comment-avatar"><i class="fas fa-user"></i></div>
-                            <div class="comment-content">
-                                <div class="comment-author">${c.author}</div>
-                                <div class="comment-text">${c.content}</div>
-                            </div>
-                        </div>
-                    `).join('');
-                } catch (err) {
-                    // Demo comments
-                    const list = document.getElementById(`commentsList-${postId}`);
-                    list.innerHTML = `
-                        <div class="comment">
-                            <div class="comment-avatar"><i class="fas fa-user"></i></div>
-                            <div class="comment-content">
-                                <div class="comment-author">Otaku_Pro</div>
-                                <div class="comment-text">Super publication ! 🔥</div>
-                            </div>
-                        </div>
-                    `;
-                }
-            }
-        }
-
-        async function addComment(postId) {
-            const input = document.getElementById(`commentInput-${postId}`);
-            const content = input.value.trim();
-            if (!content) return;
-
-            try {
-                await fetch(`/api/posts/${postId}/comments`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ author: 'NeoOtaku', content })
-                });
-                input.value = '';
-                toggleComments(postId);
-                // Refresh posts to update comment count
-                fetchPosts();
-            } catch (err) {
-                showNotification('💬 Commentaire ajouté !', 'success');
-                input.value = '';
-            }
-        }
-
-        function updateStats() {
-            document.getElementById('totalPosts').textContent = posts.length;
-            const videoCount = posts.filter(p => p.type === 'video').length;
-            document.getElementById('totalVideos').textContent = videoCount;
-            const totalLikes = posts.reduce((sum, p) => sum + (p.likes || 0), 0);
-            document.getElementById('totalLikes').textContent = totalLikes;
-        }
-
-        function filterPosts(filter, btn) {
-            currentFilter = filter;
-            document.querySelectorAll('.category-btn').forEach(b => b.classList.remove('active'));
-            if (btn) btn.classList.add('active');
-            renderPosts();
-        }
-
-        // =============================================
-        // UI FUNCTIONS
-        // =============================================
-        function showLoading(show) {
-            document.getElementById('loadingSpinner').style.display = show ? 'block' : 'none';
-        }
-
         function showNotification(message, type = 'success') {
             const notification = document.getElementById('notification');
             notification.textContent = message;
             notification.style.borderColor = type === 'success' ? 'var(--neon-green)' : type === 'warning' ? 'var(--neon-yellow)' : 'var(--neon-pink)';
             notification.classList.add('show');
-            setTimeout(() => notification.classList.remove('show'), 3000);
+            clearTimeout(window._notifTimer);
+            window._notifTimer = setTimeout(() => notification.classList.remove('show'), 3000);
         }
 
-        function scrollToFeed() {
-            document.getElementById('feed').scrollIntoView({ behavior: 'smooth' });
-        }
-
-        function openVideoModal() {
-            document.getElementById('videoModal').classList.add('show');
-            document.body.style.overflow = 'hidden';
-        }
-
-        function closeVideoModal() {
-            document.getElementById('videoModal').classList.remove('show');
-            document.body.style.overflow = '';
-        }
-
-        function onVideoSelected(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-            selectedFile = file;
-            
-            const preview = document.getElementById('videoPreview');
-            const player = document.getElementById('videoPreviewPlayer');
-            const url = URL.createObjectURL(file);
-            player.src = url;
-            preview.style.display = 'block';
-            
-            // Update upload area
-            document.getElementById('videoUploadArea').querySelector('p').textContent = file.name;
-        }
-
-        function addTag(tag) {
-            const input = document.getElementById('customTag');
-            const current = input.value.trim();
-            input.value = current ? current + ', ' + tag : tag;
-            input.focus();
-        }
-
-        function toggleMobileMenu() {
-            const navLinks = document.querySelector('.nav-links');
-            navLinks.style.display = navLinks.style.display === 'flex' ? 'none' : 'flex';
-            if (navLinks.style.display === 'flex') {
-                navLinks.style.flexDirection = 'column';
-                navLinks.style.position = 'absolute';
-                navLinks.style.top = '100%';
-                navLinks.style.left = '0';
-                navLinks.style.right = '0';
-                navLinks.style.background = 'rgba(10, 10, 26, 0.95)';
-                navLinks.style.padding = '2rem';
-                navLinks.style.backdropFilter = 'blur(20px)';
-            }
-        }
-
-        // Close modal on escape
+        // Fermer la modale avec Échap
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') closeVideoModal();
-        });
-
-        // Click outside modal to close
-        document.getElementById('videoModal').addEventListener('click', (e) => {
-            if (e.target === document.getElementById('videoModal')) closeVideoModal();
+            if (e.key === 'Escape') closeModal();
         });
     </script>
 </body>

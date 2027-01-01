@@ -176,6 +176,8 @@ app.get('/api/posts', optionalAuth, (req, res) => {
         posts = db.prepare("SELECT p.*, u.username, u.display_name, u.avatar FROM posts p JOIN users u ON u.id = p.user_id WHERE p.type = 'video' ORDER BY p.created_at DESC LIMIT ? OFFSET ?").all(limit, offset);
     } else if (filter === 'trending') {
         posts = db.prepare('SELECT p.*, u.username, u.display_name, u.avatar FROM posts p JOIN users u ON u.id = p.user_id ORDER BY (p.likes_count * 2 + p.comments_count * 3 + p.shares_count * 5) DESC LIMIT ? OFFSET ?').all(limit, offset);
+    } else if (filter !== 'all') {
+        posts = db.prepare('SELECT p.*, u.username, u.display_name, u.avatar FROM posts p JOIN users u ON u.id = p.user_id WHERE p.tags LIKE ? ORDER BY p.created_at DESC LIMIT ? OFFSET ?').all(`%${filter}%`, limit, offset);
     } else {
         posts = db.prepare('SELECT p.*, u.username, u.display_name, u.avatar FROM posts p JOIN users u ON u.id = p.user_id ORDER BY p.created_at DESC LIMIT ? OFFSET ?').all(limit, offset);
     }
@@ -216,19 +218,23 @@ app.post('/api/posts', auth, upload.single('media'), (req, res) => {
 
 app.post('/api/posts/:id/like', auth, (req, res) => {
     try {
-        db.prepare('INSERT OR IGNORE INTO likes (user_id, post_id) VALUES (?, ?)').run(req.user.id, req.params.id);
-        const count = db.prepare('SELECT COUNT(*) as count FROM likes WHERE post_id = ?').get(req.params.id).count;
-        db.prepare('UPDATE posts SET likes_count = ? WHERE id = ?').run(count, req.params.id);
-        db.prepare('UPDATE users SET xp = xp + 1 WHERE id = ?').run(req.user.id);
-        res.json({ likes: count });
+        const result = db.prepare('INSERT OR IGNORE INTO likes (user_id, post_id) VALUES (?, ?)').run(req.user.id, req.params.id);
+        if (result.changes > 0) {
+            db.prepare('UPDATE posts SET likes_count = likes_count + 1 WHERE id = ?').run(req.params.id);
+            db.prepare('UPDATE users SET xp = xp + 1 WHERE id = ?').run(req.user.id);
+        }
+        const row = db.prepare('SELECT likes_count FROM posts WHERE id = ?').get(req.params.id);
+        res.json({ likes: row ? row.likes_count : 0 });
     } catch { res.status(400).json({ error: 'Erreur' }); }
 });
 
 app.delete('/api/posts/:id/like', auth, (req, res) => {
-    db.prepare('DELETE FROM likes WHERE user_id = ? AND post_id = ?').run(req.user.id, req.params.id);
-    const count = db.prepare('SELECT COUNT(*) as count FROM likes WHERE post_id = ?').get(req.params.id).count;
-    db.prepare('UPDATE posts SET likes_count = ? WHERE id = ?').run(count, req.params.id);
-    res.json({ likes: count });
+    const result = db.prepare('DELETE FROM likes WHERE user_id = ? AND post_id = ?').run(req.user.id, req.params.id);
+    if (result.changes > 0) {
+        db.prepare('UPDATE posts SET likes_count = MAX(likes_count - 1, 0) WHERE id = ?').run(req.params.id);
+    }
+    const row = db.prepare('SELECT likes_count FROM posts WHERE id = ?').get(req.params.id);
+    res.json({ likes: row ? row.likes_count : 0 });
 });
 
 app.delete('/api/posts/:id', auth, (req, res) => {

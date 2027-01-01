@@ -206,4 +206,56 @@ if (musicCount === 0) {
     for (const m of music) stmt.run(...m);
 }
 
+// Seed demo community (users + posts + comments) for an alive feed
+const postCount = db.prepare('SELECT COUNT(*) as count FROM posts').get().count;
+if (postCount === 0) {
+    const demoUsers = [
+        ['SakuraChan', 'sakura@neootakus.com', 'Sakura-chan 🌸', 'Otaku depuis toujours. Reine des openings et du fan art.', 'https://api.dicebear.com/7.x/bottts/svg?seed=sakura', 420, 5],
+        ['LuffyKing', 'luffy@neootakus.com', 'LuffyKing 🏴‍☠️', 'Le One Piece est réel. Team Mugiwara.', 'https://api.dicebear.com/7.x/bottts/svg?seed=luffy', 310, 4],
+        ['GojoSensei', 'gojo@neootakus.com', 'GojoSensei 👁️', 'Le plus fort. Les théories JJK, c\'est ma vie.', 'https://api.dicebear.com/7.x/bottts/svg?seed=gojo', 260, 3],
+        ['MikuFan', 'miku@neootakus.com', 'MikuFan 🎤', 'Playlists OST, Vocaloid et AMV.', 'https://api.dicebear.com/7.x/bottts/svg?seed=miku', 150, 2]
+    ];
+    const userIds = {};
+    const demoHash = bcrypt.hashSync('otaku123', 10);
+    for (const u of demoUsers) {
+        const existing = db.prepare('SELECT id FROM users WHERE username = ?').get(u[0]);
+        if (existing) { userIds[u[0]] = existing.id; continue; }
+        const r = db.prepare('INSERT INTO users (username, email, password, display_name, bio, avatar, xp, level) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(u[0], u[1], demoHash, u[2], u[3], u[4], u[5], u[6]);
+        userIds[u[0]] = r.lastInsertRowid;
+    }
+
+    const demoPosts = [
+        ['SakuraChan', 'text', '🌸 Top 5 des openings les plus mythiques', 'Blue Bird, Guren no Yumiya, Unravel... Balance ton classement en commentaire ! Perso le numéro 1 ne bouge jamais. 🎧', '', '', 'musique,top5,shonen', 128, 2, '-45 minutes'],
+        ['LuffyKing', 'text', '🏴‍☠️ Théorie : le One Piece serait-il...', 'Et si le trésor de Roger n\'était pas un objet mais une promesse ? Je relis tous les indices de l\'arc Wano et ça tient debout.', '', '', 'onepiece,theorie,shonen', 214, 3, '-2 hours'],
+        ['GojoSensei', 'text', '👁️ Gojo vs Sukuna : le vrai verdict', 'Sans spoiler, on en parle ? Le combat le plus attendu du siècle mérite une vraie analyse.', '', '', 'jjk,shonen,theorie', 342, 4, '-5 hours'],
+        ['MikuFan', 'video', '🎬 AMV — Sakura Dreams', 'Mon dernier montage sur les plus belles scènes de sakura de l\'anime. Enjoy ! 🌸', '', '', 'amv,fanart,musique', 96, 1, '-8 hours'],
+        ['SakuraChan', 'text', '🎨 Fan art de la semaine : Sakura-chan', 'Trois heures de dessin, beaucoup de pétales. J\'espère qu\'elle vous plaît ! ✿', '', '', 'fanart,isekai,shonen', 187, 2, '-1 day']
+    ];
+    const postStmt = db.prepare('INSERT INTO posts (user_id, type, title, content, video_url, image_url, tags, likes_count, comments_count, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime(\'now\', ?))');
+    const postIds = {};
+    for (const p of demoPosts) {
+        const r = postStmt.run(userIds[p[0]], p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8], p[9]);
+        postIds[p[0] + '|' + p[2]] = r.lastInsertRowid;
+    }
+
+    const demoComments = [
+        ['LuffyKing', 'SakuraChan', '🌸 Top 5 des openings les plus mythiques', 'Blue Bird en premier, c\'est indiscutable 🔥'],
+        ['GojoSensei', 'SakuraChan', '🌸 Top 5 des openings les plus mythiques', 'Guren no Yumiya mérite le podium !'],
+        ['SakuraChan', 'LuffyKing', '🏴‍☠️ Théorie : le One Piece serait-il...', 'Cette théorie est folle, j\'adhère 🤯'],
+        ['GojoSensei', 'LuffyKing', '🏴‍☠️ Théorie : le One Piece serait-il...', 'Luffy roi des pirates, c\'est écrit 🏴‍☠️'],
+        ['MikuFan', 'GojoSensei', '👁️ Gojo vs Sukuna : le vrai verdict', 'Question difficile : qui gagne selon toi ?'],
+        ['MikuFan', 'LuffyKing', '🏴‍☠️ Théorie : le One Piece serait-il...', 'Je valide, vivement le prochain chapitre.'],
+        ['MikuFan', 'GojoSensei', '👁️ Gojo vs Sukuna : le vrai verdict', 'Team Gojo jusqu\'au bout 👑'],
+        ['SakuraChan', 'GojoSensei', '👁️ Gojo vs Sukuna : le vrai verdict', 'Analyse parfaite, j\'ai eu des frissons !'],
+        ['LuffyKing', 'GojoSensei', '👁️ Gojo vs Sukuna : le vrai verdict', 'Le combat du siècle, hâte de le revoir.'],
+        ['GojoSensei', 'MikuFan', '🎬 AMV — Sakura Dreams', 'Le montage est incroyable, bravo ! 🎬'],
+        ['SakuraChan', 'SakuraChan', '🎨 Fan art de la semaine : Sakura-chan', 'Trois heures bien investies 🌸'],
+        ['MikuFan', 'SakuraChan', '🎨 Fan art de la semaine : Sakura-chan', 'Magnifique, les couleurs sont top !']
+    ];
+    const commentStmt = db.prepare('INSERT INTO comments (user_id, post_id, content) VALUES (?, ?, ?)');
+    for (const c of demoComments) {
+        commentStmt.run(userIds[c[0]], postIds[c[1] + '|' + c[2]], c[3]);
+    }
+}
+
 module.exports = db;
