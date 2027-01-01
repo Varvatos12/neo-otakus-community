@@ -3355,6 +3355,96 @@
         @media (prefers-reduced-motion: reduce) {
             .petal, .hero-art, .hero-bg-sun, .otaku-ticker-track, .hero-sticker { animation: none !important; }
         }
+
+        /* ---------- CHAT V2 : PV, GROUPES, SALONS ---------- */
+        .chat-layout { grid-template-columns: 330px 1fr; height: 78vh; min-height: 520px; }
+        .chat-sidebar { flex-direction: column; gap: 0.6rem; padding: 0.9rem; }
+        .chat-tabs { display: flex; gap: 0.4rem; }
+        .chat-tab {
+            flex: 1; padding: 0.55rem 0.4rem; border-radius: 999px;
+            border: 1px solid rgba(255, 178, 63, 0.25); background: rgba(255, 255, 255, 0.03);
+            color: var(--text-secondary); font-weight: 700; font-size: 0.78rem; cursor: pointer;
+            transition: all 0.25s; font-family: inherit;
+        }
+        .chat-tab:hover { color: var(--cream); border-color: var(--sakura); }
+        .chat-tab.active {
+            background: linear-gradient(135deg, var(--sakura), var(--amber)); color: #1f0d16;
+            border-color: transparent; box-shadow: 0 6px 18px rgba(255, 140, 110, 0.3);
+        }
+        .chat-new-group { width: 100%; padding: 0.55rem; font-size: 0.78rem; }
+        .chat-panel { display: flex; flex-direction: column; gap: 0.5rem; min-height: 0; flex: 1; overflow-y: auto; }
+        .chat-panel h3 { margin-top: 0.3rem; }
+        .chat-sidebar .search-bar { margin: 0; }
+        .chat-user img { width: 38px; height: 38px; object-fit: cover; border-radius: 50%; border: 2px solid rgba(255, 95, 149, 0.35); }
+        .chat-user.active { background: rgba(255, 95, 149, 0.12); }
+        .chat-user-info { min-width: 0; flex: 1; }
+        .chat-user-name { display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap; }
+        .chat-user-last { max-width: 190px; }
+        .chat-room-icon {
+            width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0;
+            display: inline-flex; align-items: center; justify-content: center; font-size: 1.1rem;
+            background: linear-gradient(135deg, rgba(165, 107, 255, 0.35), rgba(255, 95, 149, 0.35));
+            border: 2px solid rgba(255, 178, 63, 0.3);
+        }
+        .chat-badge {
+            font-size: 0.6rem; padding: 1px 7px; border-radius: 999px; font-weight: 700;
+            border: 1px solid rgba(69, 224, 192, 0.4); color: var(--teal); background: rgba(69, 224, 192, 0.1);
+        }
+        .chat-badge.group { color: var(--violet); border-color: rgba(165, 107, 255, 0.45); background: rgba(165, 107, 255, 0.12); }
+        .chat-main { min-height: 0; }
+        .chat-header { padding: 0.9rem 1rem; gap: 0.7rem; }
+        .chat-header-icon {
+            width: 42px; height: 42px; border-radius: 50%; flex-shrink: 0; font-size: 1.25rem;
+            align-items: center; justify-content: center;
+            background: linear-gradient(135deg, rgba(165, 107, 255, 0.35), rgba(255, 95, 149, 0.35));
+            border: 2px solid rgba(255, 178, 63, 0.3);
+        }
+        .chat-sub { font-size: 0.72rem; color: var(--text-secondary); }
+        .chat-header-actions { margin-left: auto; display: flex; gap: 0.4rem; }
+        .chat-menu-btn { display: none; }
+        .chat-icon-btn {
+            width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0;
+            border: 1px solid rgba(255, 178, 63, 0.25); background: rgba(255, 255, 255, 0.04);
+            color: var(--amber); cursor: pointer; transition: all 0.25s;
+        }
+        .chat-input-area .chat-icon-btn { width: 42px; height: 42px; background: rgba(255, 255, 255, 0.04); color: var(--amber); }
+        .chat-icon-btn:hover { border-color: var(--sakura); color: var(--sakura); transform: translateY(-2px); }
+        .chat-input-area .chat-icon-btn:hover { background: rgba(255, 95, 149, 0.12); }
+        .chat-icon-btn.recording {
+            background: linear-gradient(135deg, #ff3b6b, #ff5f95) !important; color: #fff !important;
+            border-color: transparent; animation: chatPulse 1s infinite;
+        }
+        @keyframes chatPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 95, 149, 0.55); } 50% { box-shadow: 0 0 0 10px rgba(255, 95, 149, 0); } }
+        .chat-input-area { align-items: center; }
+        .chat-input-area input { min-width: 0; }
+        .chat-msg { position: relative; word-break: break-word; }
+        .chat-msg.author-tag::before { content: none; }
+        .chat-msg .chat-msg-author { font-size: 0.7rem; font-weight: 700; color: var(--amber); margin-bottom: 2px; }
+        .chat-msg-media { max-width: 240px; max-height: 260px; border-radius: 12px; display: block; margin-bottom: 4px; cursor: zoom-in; }
+        .chat-msg video.chat-msg-media { cursor: default; width: 260px; }
+        .chat-msg audio { width: 240px; max-width: 100%; display: block; }
+        .chat-msg-text { white-space: pre-wrap; }
+        .chat-empty { color: var(--text-secondary); text-align: center; padding: 2rem 1rem; font-size: 0.9rem; }
+        .chat-typing { font-size: 0.72rem; color: var(--teal); padding: 0 1rem 0.25rem; min-height: 1.1rem; }
+        .chat-member-pick {
+            display: flex; align-items: center; gap: 0.6rem; padding: 0.4rem 0.2rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05); cursor: pointer; font-size: 0.88rem;
+        }
+        .chat-member-pick img { width: 30px; height: 30px; border-radius: 50%; }
+        .chat-member-pick input { accent-color: var(--sakura); }
+        .chat-member-list { max-height: 180px; overflow-y: auto; margin-top: 0.4rem; }
+        @media (max-width: 768px) {
+            .chat-layout { height: auto; min-height: 0; }
+            .chat-main { min-height: 62vh; }
+            .chat-sidebar { display: none; }
+            .chat-sidebar.show { display: flex; flex-direction: column; }
+            .chat-menu-btn { display: inline-flex; align-items: center; justify-content: center; }
+            .chat-msg { max-width: 85%; }
+            .chat-msg-media, .chat-msg video.chat-msg-media { max-width: 190px; width: 190px; }
+            .chat-msg audio { width: 190px; }
+            .chat-input-area { gap: 0.35rem; padding: 0.7rem; }
+            .chat-input-area .chat-icon-btn { width: 36px; height: 36px; }
+        }
     </style>
 </head>
 
@@ -3558,33 +3648,53 @@
 
         <!-- PAGE: CHAT -->
         <div class="page-tab" id="page-chat">
-            <h2 class="section-title"><i class="fas fa-comment"></i> Messagerie Privée<span class="jp-sub">チャット</span></h2>
-            <div class="search-bar">
-                <input id="chatSearch" placeholder="Rechercher un utilisateur..." onkeyup="searchUsers(this.value)">
-                <button onclick="searchUsers(document.getElementById('chatSearch').value)"><i class="fas fa-search"></i></button>
-            </div>
+            <h2 class="section-title"><i class="fas fa-comments"></i> Chat & Salons<span class="jp-sub">チャット</span></h2>
             <div class="chat-layout">
-                <div class="chat-sidebar" id="chatSidebar">
-                    <h3><i class="fas fa-users"></i> Conversations</h3>
-                    <div id="conversationsList"></div>
-                    <h3 style="margin-top:1rem;"><i class="fas fa-search"></i> Résultats</h3>
-                    <div id="searchResults"></div>
-                </div>
-                <div class="chat-main">
-                    <div class="chat-header" id="chatHeader">
-                        <img id="chatPartnerAvatar" src="https://api.dicebear.com/7.x/bottts/svg?seed=default" alt="">
-                        <div>
-                            <div id="chatPartnerName" style="font-weight:700;">Sélectionne un utilisateur</div>
+                <aside class="chat-sidebar" id="chatSidebar">
+                    <div class="chat-tabs">
+                        <button class="chat-tab active" id="chatTabPrivate" onclick="switchChatTab('private')"><i class="fas fa-user"></i> PV</button>
+                        <button class="chat-tab" id="chatTabGroups" onclick="switchChatTab('groups')"><i class="fas fa-users"></i> Groupes</button>
+                        <button class="chat-tab" id="chatTabPublic" onclick="switchChatTab('public')"><i class="fas fa-globe"></i> Public</button>
+                    </div>
+                    <button class="btn-neon chat-new-group" id="chatNewGroupBtn" onclick="openGroupModal()"><i class="fas fa-plus"></i> Créer un groupe</button>
+                    <div class="chat-panel" id="chatPrivatePanel">
+                        <div class="search-bar">
+                            <input id="chatSearch" placeholder="Rechercher un utilisateur..." onkeyup="searchUsers(this.value)">
+                            <button onclick="searchUsers(document.getElementById('chatSearch').value)" title="Rechercher" aria-label="Rechercher"><i class="fas fa-search"></i></button>
                         </div>
+                        <div id="searchResults"></div>
+                        <h3><i class="fas fa-comments"></i> Conversations</h3>
+                        <div id="conversationsList"></div>
+                    </div>
+                    <div class="chat-panel" id="chatRoomsPanel" style="display:none;">
+                        <div id="roomsList"></div>
+                    </div>
+                </aside>
+                <section class="chat-main">
+                    <div class="chat-header" id="chatHeader">
+                        <button class="chat-icon-btn chat-menu-btn" onclick="toggleChatSidebar()" title="Liste des discussions" aria-label="Liste des discussions"><i class="fas fa-bars"></i></button>
+                        <div id="chatHeaderIcon" class="chat-header-icon" style="display:none;"></div>
+                        <img id="chatPartnerAvatar" src="https://api.dicebear.com/7.x/bottts/svg?seed=default" alt="">
+                        <div style="min-width:0;flex:1;">
+                            <div id="chatPartnerName" style="font-weight:700;">Sélectionne une discussion</div>
+                            <div id="chatPartnerSub" class="chat-sub"></div>
+                        </div>
+                        <div class="chat-header-actions" id="chatHeaderActions"></div>
                     </div>
                     <div class="chat-messages" id="chatMessages">
-                        <div style="color:var(--text-secondary);text-align:center;padding:2rem;">👈 Choisis une conversation ou cherche un utilisateur</div>
+                        <div class="chat-empty">👈 Choisis une conversation, un groupe ou un salon public</div>
                     </div>
+                    <div class="chat-typing" id="chatTyping"></div>
                     <div class="chat-input-area">
-                        <input id="chatInput" placeholder="Écris ton message..." onkeypress="if(event.key==='Enter')sendMessage()">
-                        <button onclick="sendMessage()"><i class="fas fa-paper-plane"></i></button>
+                        <input type="file" id="chatImageInput" accept="image/*" hidden onchange="handleChatFile(this, 'image')">
+                        <input type="file" id="chatVideoInput" accept="video/*" hidden onchange="handleChatFile(this, 'video')">
+                        <button class="chat-icon-btn" onclick="document.getElementById('chatImageInput').click()" title="Envoyer une photo" aria-label="Envoyer une photo"><i class="fas fa-image"></i></button>
+                        <button class="chat-icon-btn" onclick="document.getElementById('chatVideoInput').click()" title="Envoyer une vidéo" aria-label="Envoyer une vidéo"><i class="fas fa-video"></i></button>
+                        <button class="chat-icon-btn" id="chatMicBtn" onclick="toggleVoiceRecord()" title="Message vocal" aria-label="Enregistrer un message vocal"><i class="fas fa-microphone"></i></button>
+                        <input id="chatInput" placeholder="Écris ton message..." onkeypress="if(event.key==='Enter')sendMessage()" oninput="notifyTyping()">
+                        <button onclick="sendMessage()" title="Envoyer" aria-label="Envoyer"><i class="fas fa-paper-plane"></i></button>
                     </div>
-                </div>
+                </section>
             </div>
         </div>
 
@@ -3794,10 +3904,35 @@
                 }
             });
             socket.on('new-message', (msg) => {
-                if (chatPartnerId && (msg.sender_id === chatPartnerId || (currentUser && msg.sender_id === currentUser.id))) {
-                    appendMessage(msg);
+                const isPrivateChat = chatMode === 'private' && chatPartnerId &&
+                    ((msg.sender_id === chatPartnerId && currentUser && msg.receiver_id === currentUser.id) ||
+                     (msg.receiver_id === chatPartnerId && currentUser && msg.sender_id === currentUser.id));
+                if (isPrivateChat) {
+                    appendMessage(msg, 'private');
+                } else if (currentUser && msg.sender_id !== currentUser.id) {
+                    showNotification(`💬 Nouveau message de ${msg.username || 'un otaku'}`, 'warning');
                 }
                 loadConversations();
+            });
+            socket.on('room-message', (msg) => {
+                if (chatMode === 'room' && currentRoomId === msg.room_id) {
+                    appendMessage(msg, 'room');
+                }
+            });
+            socket.on('rooms-update', () => {
+                loadRooms();
+            });
+            socket.on('user-typing', (data) => {
+                if (chatMode !== 'private' || chatPartnerId !== data.userId) return;
+                const user = chatUsers[data.userId];
+                const el = document.getElementById('chatTyping');
+                if (el) el.textContent = data.isTyping ? `${user ? (user.display_name || user.username) : 'Ton contact'} écrit...` : '';
+            });
+            socket.on('room-typing', (data) => {
+                if (chatMode !== 'room' || currentRoomId !== data.roomId) return;
+                if (currentUser && data.username === currentUser.username) return;
+                const el = document.getElementById('chatTyping');
+                if (el) el.textContent = data.isTyping ? `${data.username} écrit...` : '';
             });
             socket.on('new-comment', () => {
                 if (document.getElementById('page-feed').classList.contains('active')) loadFeed();
@@ -3973,6 +4108,7 @@
                 document.getElementById('userLevelBadge').textContent = `Lv.${currentUser.level}`;
                 if (socket) socket.emit('join', currentUser.id);
                 loadConversations();
+                loadRooms();
             } catch (e) {
                 console.error(e);
             }
@@ -4043,8 +4179,17 @@
             localStorage.removeItem('token');
             token = null;
             currentUser = null;
+            if (socket && socketRoomId) { socket.emit('leave-room', socketRoomId); socketRoomId = null; }
+            chatMode = null;
+            chatPartnerId = null;
+            currentRoomId = null;
+            seenChatMessages = new Set();
+            chatRooms = [];
+            conversations = [];
             document.getElementById('authButtons').style.display = 'flex';
             document.getElementById('userMenu').style.display = 'none';
+            renderConversations();
+            renderRooms();
             showNotification('👋 Déconnecté', 'warning');
         }
 
@@ -4133,7 +4278,14 @@
                 loadLeaderboard('memory');
             }
             if (page === 'chat') {
-                loadConversations();
+                if (!currentUser) {
+                    const box = document.getElementById('chatMessages');
+                    if (box) box.innerHTML = '<div class="chat-empty">🔐 Connecte-toi pour discuter en privé, en groupe ou dans les salons publics.</div>';
+                    loadConversations();
+                } else {
+                    loadConversations();
+                    if (chatTab !== 'private') loadRooms();
+                }
             }
             if (page === 'profile' && currentUser) showProfile();
             if (page === 'music') loadMusic('all');
@@ -4601,85 +4753,560 @@
         }
 
         // ========== CHAT ==========
+        let chatMode = null;            // 'private' | 'room'
+        let currentRoomId = null;
+        let socketRoomId = null;
+        let chatTab = 'private';        // 'private' | 'groups' | 'public'
+        let chatRooms = [];
+        let chatUsers = {};
+        let seenChatMessages = new Set();
+        let chatRecorder = null;
+        let chatChunks = [];
+        let isRecordingVoice = false;
+        let typingTimer = null;
+
+        function escapeChatHtml(value) {
+            return String(value == null ? '' : value)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        function toggleChatSidebar() {
+            const sidebar = document.getElementById('chatSidebar');
+            if (sidebar) sidebar.classList.toggle('show');
+        }
+
+        function updateChatTabs() {
+            document.querySelectorAll('.chat-tab').forEach(b => b.classList.remove('active'));
+            const activeId = chatTab === 'private' ? 'chatTabPrivate' : chatTab === 'groups' ? 'chatTabGroups' : 'chatTabPublic';
+            const activeBtn = document.getElementById(activeId);
+            if (activeBtn) activeBtn.classList.add('active');
+            const priv = document.getElementById('chatPrivatePanel');
+            const rooms = document.getElementById('chatRoomsPanel');
+            if (priv && rooms) {
+                priv.style.display = chatTab === 'private' ? 'flex' : 'none';
+                rooms.style.display = chatTab === 'private' ? 'none' : 'flex';
+            }
+            const newBtn = document.getElementById('chatNewGroupBtn');
+            if (newBtn) newBtn.style.display = chatTab === 'public' ? 'none' : '';
+        }
+
+        function switchChatTab(tab) {
+            chatTab = tab;
+            updateChatTabs();
+            if (tab !== 'private') loadRooms();
+        }
+
         async function loadConversations() {
-            if (!currentUser) return;
+            const list = document.getElementById('conversationsList');
+            if (!list) return;
+            if (!currentUser) {
+                conversations = [];
+                list.innerHTML = '<div class="chat-empty" style="padding:0.6rem;">Connecte-toi pour discuter.</div>';
+                return;
+            }
             try {
-                const res = await fetch('/api/conversations', { headers:{'Authorization':`Bearer ${token}`} });
+                const res = await fetch('/api/conversations', { headers: { 'Authorization': `Bearer ${token}` } });
+                if (!res.ok) return;
                 conversations = await res.json();
+                conversations.forEach(c => { chatUsers[c.otherUser.id] = c.otherUser; });
                 renderConversations();
-            } catch(e) {}
+            } catch (e) {}
         }
 
         function renderConversations() {
             const list = document.getElementById('conversationsList');
+            if (!list) return;
+            if (!currentUser) {
+                list.innerHTML = '<div class="chat-empty" style="padding:0.6rem;">Connecte-toi pour discuter.</div>';
+                return;
+            }
             if (!conversations.length) {
-                list.innerHTML = '<div style="color:var(--text-secondary);font-size:0.85rem;padding:0.5rem;">Aucune conversation</div>';
+                list.innerHTML = '<div class="chat-empty" style="padding:0.6rem;">Aucune conversation. Cherche un otaku pour commencer !</div>';
                 return;
             }
             list.innerHTML = conversations.map(c => `
-                <div class="chat-user ${chatPartnerId === c.otherUser.id ? 'active' : ''}" onclick="selectChat(${c.otherUser.id}, '${c.otherUser.username}', '${c.otherUser.avatar}')">
-                    <img src="${c.otherUser.avatar}" alt="">
-                    <div>
-                        <div class="chat-user-name">${c.otherUser.username}</div>
-                        <div class="chat-user-last">${c.last_message || 'Pas de message'}</div>
+                <div class="chat-user ${chatMode === 'private' && chatPartnerId === c.otherUser.id ? 'active' : ''}" onclick="selectChat(${c.otherUser.id})">
+                    <img src="${escapeChatHtml(c.otherUser.avatar)}" alt="">
+                    <div class="chat-user-info">
+                        <div class="chat-user-name">${escapeChatHtml(c.otherUser.username)}</div>
+                        <div class="chat-user-last">${escapeChatHtml(c.last_message || 'Pas de message')}</div>
                     </div>
                 </div>
             `).join('');
         }
 
-        async function searchUsers(query) {
-            if (!query || query.length < 2) { document.getElementById('searchResults').innerHTML = ''; return; }
+        async function loadRooms() {
+            const box = document.getElementById('roomsList');
+            if (!box) return;
+            if (!currentUser) {
+                chatRooms = [];
+                box.innerHTML = '<div class="chat-empty" style="padding:0.6rem;">Connecte-toi pour voir les salons.</div>';
+                return;
+            }
             try {
-                const res = await fetch(`/api/users/search/${query}`, { headers:{'Authorization':`Bearer ${token}`} });
+                const res = await fetch('/api/rooms', { headers: { 'Authorization': `Bearer ${token}` } });
+                if (!res.ok) return;
+                chatRooms = await res.json();
+                renderRooms();
+            } catch (e) {}
+        }
+
+        function renderRooms() {
+            const box = document.getElementById('roomsList');
+            if (!box) return;
+            if (chatTab === 'private') return;
+            if (!currentUser) {
+                box.innerHTML = '<div class="chat-empty" style="padding:0.6rem;">Connecte-toi pour voir les salons.</div>';
+                return;
+            }
+            const wanted = chatTab === 'groups' ? 'group' : 'public';
+            const list = chatRooms.filter(r => r.room_type === wanted);
+            const title = chatTab === 'groups' ? '<i class="fas fa-users"></i> Mes groupes' : '<i class="fas fa-globe"></i> Salons publics';
+            if (!list.length) {
+                box.innerHTML = `<h3>${title}</h3><div class="chat-empty" style="padding:0.8rem;">${chatTab === 'groups' ? 'Aucun groupe pour le moment. Crée-en un !' : 'Aucun salon public.'}</div>`;
+                return;
+            }
+            box.innerHTML = `<h3>${title}</h3>` + list.map(r => {
+                const active = chatMode === 'room' && currentRoomId === r.id ? 'active' : '';
+                const preview = r.last_message || r.description || 'Aucun message';
+                const icon = escapeChatHtml(r.icon || (r.room_type === 'public' ? '🌐' : '💬'));
+                const badge = r.room_type === 'public' ? '<span class="chat-badge">Public</span>' : '<span class="chat-badge group">Groupe</span>';
+                const members = r.members_count || 0;
+                return `<div class="chat-user ${active}" onclick="openRoom(${r.id})">
+                    <span class="chat-room-icon">${icon}</span>
+                    <div class="chat-user-info">
+                        <div class="chat-user-name">${escapeChatHtml(r.name)} ${badge}</div>
+                        <div class="chat-user-last">${escapeChatHtml(preview)} • ${members} membre${members > 1 ? 's' : ''}</div>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        async function searchUsers(query) {
+            const container = document.getElementById('searchResults');
+            if (!container) return;
+            if (!currentUser) { container.innerHTML = ''; return; }
+            if (!query || query.length < 2) { container.innerHTML = ''; return; }
+            try {
+                const res = await fetch(`/api/users/search/${encodeURIComponent(query)}`, { headers: { 'Authorization': `Bearer ${token}` } });
+                if (!res.ok) return;
                 const users = await res.json();
-                const container = document.getElementById('searchResults');
+                users.forEach(u => { chatUsers[u.id] = u; });
                 container.innerHTML = users.map(u => `
-                    <div class="chat-user" onclick="selectChat(${u.id}, '${u.username}', '${u.avatar}')">
-                        <img src="${u.avatar}" alt="">
-                        <div class="chat-user-name">${u.display_name || u.username}</div>
+                    <div class="chat-user" onclick="selectChat(${u.id})">
+                        <img src="${escapeChatHtml(u.avatar)}" alt="">
+                        <div class="chat-user-info">
+                            <div class="chat-user-name">${escapeChatHtml(u.display_name || u.username)}</div>
+                            <div class="chat-user-last">@${escapeChatHtml(u.username)}</div>
+                        </div>
                     </div>
                 `).join('');
-            } catch(e) {}
+            } catch (e) {}
         }
 
-        async function selectChat(userId, username, avatar) {
+        function setChatHeader(opts) {
+            const iconEl = document.getElementById('chatHeaderIcon');
+            const avatar = document.getElementById('chatPartnerAvatar');
+            if (opts.icon) {
+                iconEl.style.display = 'inline-flex';
+                iconEl.textContent = opts.icon;
+                avatar.style.display = 'none';
+            } else {
+                iconEl.style.display = 'none';
+                avatar.style.display = '';
+                avatar.src = opts.avatar || 'https://api.dicebear.com/7.x/bottts/svg?seed=default';
+            }
+            document.getElementById('chatPartnerName').textContent = opts.name || 'Discussion';
+            document.getElementById('chatPartnerSub').textContent = opts.sub || '';
+            document.getElementById('chatHeaderActions').innerHTML = opts.actions || '';
+            document.getElementById('chatTyping').textContent = '';
+        }
+
+        async function selectChat(userId) {
+            if (!currentUser) return openModal('login');
+            userId = Number(userId);
+            let user = chatUsers[userId];
+            if (!user) {
+                try {
+                    const r = await fetch(`/api/users/${userId}`);
+                    if (!r.ok) return;
+                    user = await r.json();
+                    chatUsers[userId] = user;
+                } catch (e) { return; }
+            }
+            chatMode = 'private';
             chatPartnerId = userId;
-            document.getElementById('chatPartnerAvatar').src = avatar;
-            document.getElementById('chatPartnerName').textContent = `💬 ${username}`;
-            document.getElementById('chatMessages').innerHTML = '<div class="loading-spinner" style="display:block;"></div>';
+            currentRoomId = null;
+            if (socket && socketRoomId) { socket.emit('leave-room', socketRoomId); socketRoomId = null; }
+            setChatHeader({
+                avatar: user.avatar,
+                name: user.display_name || user.username,
+                sub: `@${user.username} • Message privé`
+            });
             document.getElementById('chatSidebar').classList.remove('show');
+            seenChatMessages = new Set();
+            const box = document.getElementById('chatMessages');
+            box.innerHTML = '<div class="loading-spinner" style="display:block;"></div>';
             try {
-                const res = await fetch(`/api/conversations/${userId}`, { headers:{'Authorization':`Bearer ${token}`} });
+                const res = await fetch(`/api/conversations/${userId}`, { headers: { 'Authorization': `Bearer ${token}` } });
                 const data = await res.json();
-                document.getElementById('chatMessages').innerHTML = '';
-                if (data.messages) data.messages.forEach(m => appendMessage(m));
-            } catch(e) { document.getElementById('chatMessages').innerHTML = '<div style="color:var(--text-secondary);text-align:center;padding:2rem;">Erreur chargement</div>'; }
-            loadConversations();
+                box.innerHTML = '';
+                if (!data.messages || !data.messages.length) {
+                    box.innerHTML = '<div class="chat-empty">Aucun message. Dis bonjour ! 🌸</div>';
+                } else {
+                    data.messages.forEach(m => appendMessage(m, 'private'));
+                }
+            } catch (e) {
+                box.innerHTML = '<div class="chat-empty">Erreur chargement</div>';
+            }
+            renderConversations();
         }
 
-        function appendMessage(msg) {
-            const container = document.getElementById('chatMessages');
-            const isMine = msg.sender_id === currentUser?.id;
+        async function openRoom(roomId) {
+            if (!currentUser) return openModal('login');
+            roomId = Number(roomId);
+            let room = chatRooms.find(r => r.id === roomId);
+            if (!room) {
+                await loadRooms();
+                room = chatRooms.find(r => r.id === roomId);
+                if (!room) return;
+            }
+            if (room.room_type === 'group' && !room.is_member) {
+                return showNotification("Salon privé : demande à un membre de t'ajouter", 'warning');
+            }
+            if (room.room_type === 'public' && !room.is_member) {
+                try {
+                    const joinRes = await fetch(`/api/rooms/${roomId}/join`, { method: 'POST', headers: { 'Authorization': `Bearer ${token}` } });
+                    if (joinRes.ok) { room.is_member = 1; room.members_count = (room.members_count || 0) + 1; }
+                } catch (e) {}
+            }
+            chatMode = 'room';
+            currentRoomId = roomId;
+            chatPartnerId = null;
+            if (socket && socketRoomId && socketRoomId !== roomId) socket.emit('leave-room', socketRoomId);
+            socketRoomId = roomId;
+            if (socket) socket.emit('join-room', roomId);
+            const members = room.members_count || 0;
+            setChatHeader({
+                icon: room.icon || '💬',
+                name: room.name,
+                sub: `${room.room_type === 'public' ? 'Salon public' : 'Groupe'} • ${members} membre${members > 1 ? 's' : ''}`,
+                actions: room.room_type === 'group'
+                    ? `<button class="chat-icon-btn" onclick="openAddMemberModal(${roomId})" title="Ajouter un membre" aria-label="Ajouter un membre"><i class="fas fa-user-plus"></i></button>`
+                    : ''
+            });
+            document.getElementById('chatSidebar').classList.remove('show');
+            seenChatMessages = new Set();
+            const box = document.getElementById('chatMessages');
+            box.innerHTML = '<div class="loading-spinner" style="display:block;"></div>';
+            try {
+                const res = await fetch(`/api/rooms/${roomId}/messages`, { headers: { 'Authorization': `Bearer ${token}` } });
+                if (!res.ok) {
+                    const err = await res.json();
+                    throw new Error(err.error || 'Erreur chargement');
+                }
+                const messages = await res.json();
+                box.innerHTML = '';
+                if (!messages.length) {
+                    box.innerHTML = '<div class="chat-empty">Aucun message. Lance la discussion ! ✨</div>';
+                } else {
+                    messages.forEach(m => appendMessage(m, 'room'));
+                }
+            } catch (e) {
+                box.innerHTML = `<div class="chat-empty">${escapeChatHtml(e.message || 'Erreur chargement')}</div>`;
+            }
+            renderRooms();
+        }
+
+        function appendMessage(msg, mode) {
+            if (!msg) return;
+            const chatKind = mode || chatMode || 'private';
+            if (msg.id != null) {
+                const key = `${chatKind}-${msg.id}`;
+                if (seenChatMessages.has(key)) return;
+                seenChatMessages.add(key);
+            }
+            const box = document.getElementById('chatMessages');
+            if (!box) return;
+            const empty = box.querySelector('.chat-empty');
+            if (empty) empty.remove();
+            const isRoom = chatKind === 'room';
+            const senderId = isRoom ? msg.user_id : msg.sender_id;
+            const isMine = currentUser && Number(senderId) === Number(currentUser.id);
+            const type = msg.message_type || 'text';
+            const url = msg.media_url || '';
             const div = document.createElement('div');
             div.className = `chat-msg ${isMine ? 'sent' : 'received'}`;
-            div.innerHTML = `${msg.content}<div class="chat-msg-time">${formatDate(msg.created_at)}</div>`;
-            container.appendChild(div);
-            container.scrollTop = container.scrollHeight;
+            div.dataset.id = msg.id;
+            let inner = '';
+            if (isRoom && !isMine) inner += `<div class="chat-msg-author">${escapeChatHtml(msg.display_name || msg.username || 'Otaku')}</div>`;
+            if (type === 'image' && url) {
+                inner += `<img class="chat-msg-media" src="${escapeChatHtml(url)}" alt="Photo partagée" title="Cliquer pour agrandir" onclick="window.open(this.src, '_blank')">`;
+            } else if (type === 'video' && url) {
+                inner += `<video class="chat-msg-media" src="${escapeChatHtml(url)}" controls preload="metadata"></video>`;
+            } else if (type === 'audio' && url) {
+                inner += `<audio src="${escapeChatHtml(url)}" controls preload="metadata"></audio>`;
+            }
+            if (msg.content) inner += `<div class="chat-msg-text">${escapeChatHtml(msg.content)}</div>`;
+            inner += `<div class="chat-msg-time">${formatDate(msg.created_at)}</div>`;
+            div.innerHTML = inner;
+            box.appendChild(div);
+            box.scrollTop = box.scrollHeight;
         }
 
         async function sendMessage() {
             if (!currentUser) return openModal('login');
-            if (!chatPartnerId) return showNotification('Choisis un destinataire', 'warning');
+            if (!chatPartnerId && !currentRoomId) return showNotification('Choisis une discussion', 'warning');
             const input = document.getElementById('chatInput');
             const content = input.value.trim();
             if (!content) return;
             input.value = '';
+            await sendChatMessage({ content, message_type: 'text', media_url: '' });
+        }
+
+        async function sendChatMessage(payload) {
+            if (!currentUser) return openModal('login');
             try {
-                const res = await fetch('/api/messages', { method:'POST', headers:{'Content-Type':'application/json','Authorization':`Bearer ${token}`}, body: JSON.stringify({ receiver_id: chatPartnerId, content }) });
-                const msg = await res.json();
-                appendMessage(msg);
-                loadConversations();
-            } catch(e) { showNotification('Erreur envoi', 'error'); }
+                if (chatMode === 'room' && currentRoomId) {
+                    const res = await fetch(`/api/rooms/${currentRoomId}/messages`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!res.ok) { const d = await res.json(); throw new Error(d.error || 'Erreur envoi'); }
+                    const msg = await res.json();
+                    appendMessage(msg, 'room');
+                } else if (chatMode === 'private' && chatPartnerId) {
+                    const res = await fetch('/api/messages', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                        body: JSON.stringify({ receiver_id: chatPartnerId, ...payload })
+                    });
+                    if (!res.ok) { const d = await res.json(); throw new Error(d.error || 'Erreur envoi'); }
+                    const msg = await res.json();
+                    appendMessage(msg, 'private');
+                    loadConversations();
+                }
+            } catch (e) {
+                showNotification(e.message || 'Erreur envoi', 'error');
+            }
+        }
+
+        async function uploadChatFile(file) {
+            const form = new FormData();
+            form.append('chat_media', file);
+            const res = await fetch('/api/chat/upload', {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${token}` },
+                body: form
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || 'Envoi impossible');
+            return data;
+        }
+
+        async function handleChatFile(input, kind) {
+            if (!currentUser) { input.value = ''; return openModal('login'); }
+            if (!chatPartnerId && !currentRoomId) { input.value = ''; return showNotification('Choisis une discussion', 'warning'); }
+            const file = input.files && input.files[0];
+            input.value = '';
+            if (!file) return;
+            if (kind === 'video' && file.size > 100 * 1024 * 1024) return showNotification('Vidéo trop lourde (max 100 Mo)', 'warning');
+            if (kind === 'image' && file.size > 15 * 1024 * 1024) return showNotification('Photo trop lourde (max 15 Mo)', 'warning');
+            showNotification('Envoi en cours...', 'warning');
+            try {
+                const data = await uploadChatFile(file);
+                await sendChatMessage({ content: '', message_type: data.type, media_url: data.url });
+                showNotification(data.type === 'video' ? '🎬 Vidéo envoyée' : '📷 Photo envoyée', 'success');
+            } catch (e) {
+                showNotification(e.message || 'Envoi impossible', 'error');
+            }
+        }
+
+        async function toggleVoiceRecord() {
+            if (!currentUser) return openModal('login');
+            if (!chatPartnerId && !currentRoomId) return showNotification('Choisis une discussion', 'warning');
+            if (isRecordingVoice) { stopVoiceRecord(); return; }
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+                return showNotification("Ton navigateur ne permet pas l'enregistrement vocal", 'warning');
+            }
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                const preferred = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+                const mime = preferred.find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t));
+                let recorder;
+                try { recorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream); }
+                catch (err) { recorder = new MediaRecorder(stream); }
+                chatRecorder = recorder;
+                chatChunks = [];
+                chatRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chatChunks.push(e.data); };
+                chatRecorder.onstop = async () => {
+                    stream.getTracks().forEach(t => t.stop());
+                    const actualMime = (chatRecorder && chatRecorder.mimeType) || 'audio/webm';
+                    const blob = new Blob(chatChunks, { type: actualMime });
+                    isRecordingVoice = false;
+                    chatChunks = [];
+                    updateMicUI();
+                    if (!blob.size) return;
+                    const ext = actualMime.includes('mp4') ? 'm4a' : actualMime.includes('ogg') ? 'ogg' : 'webm';
+                    const file = new File([blob], `vocal.${ext}`, { type: actualMime });
+                    showNotification('Envoi du message vocal...', 'warning');
+                    try {
+                        const data = await uploadChatFile(file);
+                        await sendChatMessage({ content: '', message_type: 'audio', media_url: data.url });
+                        showNotification('🎤 Message vocal envoyé', 'success');
+                    } catch (e) {
+                        showNotification(e.message || 'Envoi impossible', 'error');
+                    }
+                };
+                chatRecorder.start();
+                isRecordingVoice = true;
+                updateMicUI();
+                showNotification('🎙️ Enregistrement... clique à nouveau pour arrêter', 'warning');
+            } catch (e) {
+                showNotification('Micro refusé. Autorise le micro pour envoyer un vocal.', 'error');
+            }
+        }
+
+        function stopVoiceRecord() {
+            try {
+                if (chatRecorder && chatRecorder.state !== 'inactive') chatRecorder.stop();
+                else { isRecordingVoice = false; updateMicUI(); }
+            } catch (e) { isRecordingVoice = false; updateMicUI(); }
+        }
+
+        function updateMicUI() {
+            const btn = document.getElementById('chatMicBtn');
+            if (!btn) return;
+            btn.classList.toggle('recording', isRecordingVoice);
+            btn.title = isRecordingVoice ? 'Arrêter et envoyer le vocal' : 'Message vocal';
+            btn.innerHTML = isRecordingVoice ? '<i class="fas fa-stop"></i>' : '<i class="fas fa-microphone"></i>';
+        }
+
+        function notifyTyping() {
+            if (!socket || !currentUser) return;
+            const stop = () => {
+                if (!socket) return;
+                if (chatMode === 'private' && chatPartnerId) socket.emit('typing', { receiverId: chatPartnerId, isTyping: false });
+                else if (chatMode === 'room' && currentRoomId) socket.emit('room-typing', { roomId: currentRoomId, username: currentUser.username, isTyping: false });
+            };
+            if (chatMode === 'private' && chatPartnerId) socket.emit('typing', { receiverId: chatPartnerId, isTyping: true });
+            else if (chatMode === 'room' && currentRoomId) socket.emit('room-typing', { roomId: currentRoomId, username: currentUser.username, isTyping: true });
+            clearTimeout(typingTimer);
+            typingTimer = setTimeout(stop, 1500);
+        }
+
+        function showChatModal(html) {
+            document.getElementById('modalContent').innerHTML = html;
+            document.getElementById('modalOverlay').classList.add('show');
+        }
+
+        async function openGroupModal() {
+            if (!currentUser) return openModal('login');
+            let users = [];
+            try {
+                const res = await fetch('/api/users', { headers: { 'Authorization': `Bearer ${token}` } });
+                if (res.ok) users = await res.json();
+            } catch (e) {}
+            const others = users.filter(u => u.id !== currentUser.id);
+            const picks = others.length
+                ? others.map(u => `<label class="chat-member-pick"><input type="checkbox" value="${u.id}" class="group-member-check"><img src="${escapeChatHtml(u.avatar)}" alt=""><span>${escapeChatHtml(u.display_name || u.username)} <small style="color:var(--text-secondary);">@${escapeChatHtml(u.username)}</small></span></label>`).join('')
+                : '<p style="color:var(--text-secondary);font-size:0.85rem;">Aucun autre utilisateur pour le moment.</p>';
+            showChatModal(`
+                <div class="modal-header"><h2><i class="fas fa-users" style="color:var(--sakura);"></i> Créer un groupe</h2><button class="modal-close" onclick="closeModal()">&times;</button></div>
+                <div class="modal-body">
+                    <div class="form-group"><label>Nom du groupe *</label><input id="groupNameInput" maxlength="60" placeholder="Ex : Team Sakura 🌸"></div>
+                    <div class="form-group"><label>Icône</label>
+                        <select id="groupIconInput" style="width:100%;padding:0.6rem;border-radius:10px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.12);color:var(--text-primary);font-family:inherit;">
+                            <option value="💬">💬 Discussion</option>
+                            <option value="🌸">🌸 Sakura</option>
+                            <option value="🔥">🔥 Shonen</option>
+                            <option value="🎨">🎨 Fan art</option>
+                            <option value="🎮">🎮 Gaming</option>
+                            <option value="🎵">🎵 Musique</option>
+                            <option value="🍜">🍜 Ramen</option>
+                            <option value="👾">👾 Otaku</option>
+                        </select>
+                    </div>
+                    <div class="form-group"><label>Description</label><input id="groupDescInput" maxlength="200" placeholder="De quoi parle le groupe ?"></div>
+                    <div class="form-group"><label>Membres</label><div class="chat-member-list">${picks}</div></div>
+                    <button class="btn-submit" onclick="createGroup()" style="width:100%;padding:0.8rem;margin-top:0.6rem;"><i class="fas fa-plus"></i> Créer le groupe</button>
+                </div>`);
+        }
+
+        async function createGroup() {
+            if (!currentUser) return openModal('login');
+            const name = (document.getElementById('groupNameInput').value || '').trim();
+            if (name.length < 2) return showNotification('Nom du groupe trop court (min 2)', 'warning');
+            const icon = document.getElementById('groupIconInput').value;
+            const description = (document.getElementById('groupDescInput').value || '').trim();
+            const member_ids = Array.from(document.querySelectorAll('.group-member-check:checked')).map(c => Number(c.value));
+            try {
+                const res = await fetch('/api/rooms', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify({ name, icon, description, room_type: 'group', member_ids })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Création impossible');
+                closeModal();
+                chatTab = 'groups';
+                updateChatTabs();
+                await loadRooms();
+                showNotification('✨ Groupe créé !', 'success');
+                openRoom(data.id);
+            } catch (e) {
+                showNotification(e.message || 'Création impossible', 'error');
+            }
+        }
+
+        async function openAddMemberModal(roomId) {
+            if (!currentUser) return;
+            let room = chatRooms.find(r => r.id === roomId);
+            let members = [];
+            let users = [];
+            try {
+                const results = await Promise.all([
+                    fetch(`/api/rooms/${roomId}/members`, { headers: { 'Authorization': `Bearer ${token}` } }),
+                    fetch('/api/users', { headers: { 'Authorization': `Bearer ${token}` } })
+                ]);
+                if (results[0].ok) members = await results[0].json();
+                if (results[1].ok) users = await results[1].json();
+            } catch (e) {}
+            const memberIds = members.map(m => m.id);
+            const candidates = users.filter(u => !memberIds.includes(u.id));
+            const list = candidates.length
+                ? candidates.map(u => `<div class="chat-member-pick"><img src="${escapeChatHtml(u.avatar)}" alt=""><span style="flex:1;">${escapeChatHtml(u.display_name || u.username)}</span><button class="btn-neon" style="padding:0.25rem 0.6rem;font-size:0.72rem;" onclick="addRoomMember(${roomId}, ${u.id})"><i class="fas fa-plus"></i> Ajouter</button></div>`).join('')
+                : '<p style="color:var(--text-secondary);font-size:0.85rem;">Tous les utilisateurs sont déjà dans ce groupe.</p>';
+            showChatModal(`
+                <div class="modal-header"><h2><i class="fas fa-user-plus" style="color:var(--sakura);"></i> Ajouter un membre</h2><button class="modal-close" onclick="closeModal()">&times;</button></div>
+                <div class="modal-body">
+                    <p style="color:var(--text-secondary);font-size:0.85rem;margin-bottom:0.5rem;">Groupe : <strong style="color:var(--cream);">${escapeChatHtml(room ? room.name : '')}</strong></p>
+                    <div class="chat-member-list">${list}</div>
+                </div>`);
+        }
+
+        async function addRoomMember(roomId, userId) {
+            try {
+                const res = await fetch(`/api/rooms/${roomId}/members`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify({ user_id: userId })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Ajout impossible');
+                showNotification('Membre ajouté ✅', 'success');
+                await loadRooms();
+                const room = chatRooms.find(r => r.id === roomId);
+                if (room && currentRoomId === roomId) {
+                    const count = room.members_count || 0;
+                    document.getElementById('chatPartnerSub').textContent = `Groupe • ${count} membre${count > 1 ? 's' : ''}`;
+                }
+                openAddMemberModal(roomId);
+            } catch (e) {
+                showNotification(e.message || 'Ajout impossible', 'error');
+            }
         }
 
         // ========== GAMES ==========

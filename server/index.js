@@ -30,14 +30,17 @@ const uploadsDir = path.join(__dirname, '..', 'uploads');
 const videoDir = path.join(uploadsDir, 'videos');
 const imagesDir = path.join(uploadsDir, 'images');
 const avatarsDir = path.join(uploadsDir, 'avatars');
+const chatDir = path.join(uploadsDir, 'chat');
 fs.mkdirSync(videoDir, { recursive: true });
 fs.mkdirSync(imagesDir, { recursive: true });
 fs.mkdirSync(avatarsDir, { recursive: true });
+fs.mkdirSync(chatDir, { recursive: true });
 
 // Multer config
 const storage = multer.diskStorage({
     destination: (req, file, cb) => {
         if (file.fieldname === 'avatar') cb(null, avatarsDir);
+        else if (file.fieldname === 'chat_media') cb(null, chatDir);
         else if (file.mimetype.startsWith('video/')) cb(null, videoDir);
         else cb(null, imagesDir);
     },
@@ -302,25 +305,207 @@ app.get('/api/conversations/:userId', auth, (req, res) => {
     res.json({ conversation: conv, messages });
 });
 
+function cleanChatPayload(body) {
+    const rawType = body.message_type;
+    const type = ['text', 'image', 'video', 'audio'].includes(rawType) ? rawType : 'text';
+    const text = (body.content == null ? '' : String(body.content)).trim().slice(0, 4000);
+    let media = '';
+    if (type !== 'text') {
+        media = typeof body.media_url === 'string' ? body.media_url : '';
+        if (!media.startsWith('/uploads/chat/') || media.includes('..')) return { error: 'Fichier invalide' };
+    }
+    if (type === 'text' && !text) return { error: 'Message requis' };
+    return { type, text, media };
+}
+
+function chatPreview(type, text) {
+    if (type === 'image') return '📷 Photo';
+    if (type === 'video') return '🎬 Vidéo';
+    if (type === 'audio') return '🎤 Message vocal';
+    return text;
+}
+
 app.post('/api/messages', auth, (req, res) => {
-    const { receiver_id, content } = req.body;
-    if (!content) return res.status(400).json({ error: 'Message requis' });
+    const { receiver_id } = req.body;
+    const payload = cleanChatPayload(req.body);
+    if (payload.error) return res.status(400).json({ error: payload.error });
 
-    const result = db.prepare('INSERT INTO messages (sender_id, receiver_id, content) VALUES (?, ?, ?)').run(req.user.id, receiver_id, content);
+    const receiverId = parseInt(receiver_id);
+    if (!receiverId) return res.status(400).json({ error: 'Destinataire requis' });
+    if (receiverId === Number(req.user.id)) return res.status(400).json({ error: "Impossible de s'écrire à soi-même" });
+    const receiver = db.prepare('SELECT id FROM users WHERE id = ?').get(receiverId);
+    if (!receiver) return res.status(404).json({ error: 'Utilisateur non trouvé' });
 
-    const message = db.prepare('SELECT m.*, u.username, u.avatar FROM messages m JOIN users u ON u.id = m.sender_id WHERE m.id = ?').get(result.lastInsertRowid);
+    const result = db.prepare('INSERT INTO messages (sender_id, receiver_id, content, message_type, media_url) VALUES (?, ?, ?, ?, ?)').run(req.user.id, receiverId, payload.text, payload.type, payload.media);
 
-    const user1 = Math.min(req.user.id, receiver_id);
-    const user2 = Math.max(req.user.id, receiver_id);
+    const message = db.prepare('SELECT m.*, u.username, u.display_name, u.avatar FROM messages m JOIN users u ON u.id = m.sender_id WHERE m.id = ?').get(result.lastInsertRowid);
+
+    const user1 = Math.min(req.user.id, receiverId);
+    const user2 = Math.max(req.user.id, receiverId);
 
     let conv = db.prepare('SELECT id FROM conversations WHERE user1_id = ? AND user2_id = ?').get(user1, user2);
-    if (conv) {
-        db.prepare('UPDATE conversations SET last_message = ?, last_message_at = CURRENT_TIMESTAMP WHERE id = ?').run(content, conv.id);
+    if (!conv) {
+        const created = db.prepare('INSERT INTO conversations (user1_id, user2_id) VALUES (?, ?)').run(user1, user2);
+        conv = { id: created.lastInsertRowid };
     }
+    db.prepare('UPDATE conversations SET last_message = ?, last_message_at = CURRENT_TIMESTAMP WHERE id = ?').run(chatPreview(payload.type, payload.text), conv.id);
 
-    io.to(`user-${receiver_id}`).emit('new-message', message);
+    io.to(`user-${receiverId}`).emit('new-message', message);
     io.to(`user-${req.user.id}`).emit('new-message', message);
 
+    res.status(201).json(message);
+});
+
+// ============ CHAT UPLOAD (PHOTO / VIDEO / VOCAL) ============
+app.post('/api/chat/upload', auth, upload.single('chat_media'), (req, res) => {
+    if (!req.file) return res.status(400).json({ error: 'Fichier requis' });
+    const mime = req.file.mimetype || '';
+    let type = '';
+    if (mime.startsWith('image/')) type = 'image';
+    else if (mime.startsWith('video/')) type = 'video';
+    else if (mime.startsWith('audio/')) type = 'audio';
+    if (!type) {
+        fs.unlink(req.file.path, () => {});
+        return res.status(400).json({ error: 'Type de fichier non supporté' });
+    }
+    res.json({ url: `/uploads/chat/${req.file.filename}`, type });
+});
+
+// ============ CHAT ROOMS (PUBLIC & GROUP) ============
+function isRoomMember(roomId, userId) {
+    return !!db.prepare('SELECT 1 FROM chat_room_members WHERE room_id = ? AND user_id = ?').get(roomId, userId);
+}
+
+function roomWithMeta(roomId, userId) {
+    return db.prepare(`
+        SELECT r.*, u.username as creator_name,
+            (SELECT COUNT(*) FROM chat_room_members m WHERE m.room_id = r.id) as members_count,
+            (SELECT content FROM chat_room_messages msg WHERE msg.room_id = r.id ORDER BY msg.id DESC LIMIT 1) as last_message,
+            (SELECT message_type FROM chat_room_messages msg WHERE msg.room_id = r.id ORDER BY msg.id DESC LIMIT 1) as last_message_type,
+            (SELECT created_at FROM chat_room_messages msg WHERE msg.room_id = r.id ORDER BY msg.id DESC LIMIT 1) as last_message_at,
+            EXISTS(SELECT 1 FROM chat_room_members m WHERE m.room_id = r.id AND m.user_id = ?) as is_member
+        FROM chat_rooms r
+        LEFT JOIN users u ON u.id = r.created_by
+        WHERE r.id = ?
+    `).get(userId, roomId);
+}
+
+app.get('/api/rooms', auth, (req, res) => {
+    const rooms = db.prepare(`
+        SELECT r.*, u.username as creator_name,
+            (SELECT COUNT(*) FROM chat_room_members m WHERE m.room_id = r.id) as members_count,
+            (SELECT content FROM chat_room_messages msg WHERE msg.room_id = r.id ORDER BY msg.id DESC LIMIT 1) as last_message,
+            (SELECT message_type FROM chat_room_messages msg WHERE msg.room_id = r.id ORDER BY msg.id DESC LIMIT 1) as last_message_type,
+            (SELECT created_at FROM chat_room_messages msg WHERE msg.room_id = r.id ORDER BY msg.id DESC LIMIT 1) as last_message_at,
+            EXISTS(SELECT 1 FROM chat_room_members m WHERE m.room_id = r.id AND m.user_id = ?) as is_member
+        FROM chat_rooms r
+        LEFT JOIN users u ON u.id = r.created_by
+        WHERE r.room_type = 'public' OR EXISTS(SELECT 1 FROM chat_room_members m WHERE m.room_id = r.id AND m.user_id = ?)
+        ORDER BY (r.room_type = 'public') DESC, COALESCE(last_message_at, r.created_at) DESC
+    `).all(req.user.id, req.user.id);
+    res.json(rooms);
+});
+
+app.post('/api/rooms', auth, (req, res) => {
+    const name = String(req.body.name || '').trim();
+    if (name.length < 2 || name.length > 60) return res.status(400).json({ error: 'Nom du salon invalide (2 à 60 caractères)' });
+    const roomType = req.body.room_type === 'public' ? 'public' : 'group';
+    const icon = String(req.body.icon || '💬').slice(0, 8);
+    const description = String(req.body.description || '').trim().slice(0, 200);
+
+    const result = db.prepare('INSERT INTO chat_rooms (name, description, room_type, icon, created_by) VALUES (?, ?, ?, ?, ?)').run(name, description, roomType, icon, req.user.id);
+    const roomId = result.lastInsertRowid;
+    db.prepare('INSERT OR IGNORE INTO chat_room_members (room_id, user_id, role) VALUES (?, ?, ?)').run(roomId, req.user.id, 'owner');
+
+    if (Array.isArray(req.body.member_ids)) {
+        const addMember = db.prepare('INSERT OR IGNORE INTO chat_room_members (room_id, user_id, role) VALUES (?, ?, ?)');
+        const userExists = db.prepare('SELECT id FROM users WHERE id = ?');
+        for (const raw of req.body.member_ids.slice(0, 100)) {
+            const uid = parseInt(raw);
+            if (!uid || uid === Number(req.user.id)) continue;
+            if (userExists.get(uid)) addMember.run(roomId, uid, 'member');
+        }
+    }
+
+    io.emit('rooms-update');
+    res.status(201).json(roomWithMeta(roomId, req.user.id));
+});
+
+app.post('/api/rooms/:id/join', auth, (req, res) => {
+    const room = db.prepare('SELECT * FROM chat_rooms WHERE id = ?').get(req.params.id);
+    if (!room) return res.status(404).json({ error: 'Salon non trouvé' });
+    if (room.room_type !== 'public' && !isRoomMember(room.id, req.user.id)) {
+        return res.status(403).json({ error: "Salon privé : demande à un membre de t'ajouter" });
+    }
+    db.prepare('INSERT OR IGNORE INTO chat_room_members (room_id, user_id, role) VALUES (?, ?, ?)').run(room.id, req.user.id, 'member');
+    io.emit('rooms-update');
+    res.json({ success: true });
+});
+
+app.delete('/api/rooms/:id/leave', auth, (req, res) => {
+    const room = db.prepare('SELECT * FROM chat_rooms WHERE id = ?').get(req.params.id);
+    if (!room) return res.status(404).json({ error: 'Salon non trouvé' });
+    if (room.room_type === 'group') {
+        db.prepare('DELETE FROM chat_room_members WHERE room_id = ? AND user_id = ?').run(room.id, req.user.id);
+        const left = db.prepare('SELECT COUNT(*) as count FROM chat_room_members WHERE room_id = ?').get(room.id).count;
+        if (left === 0) db.prepare('DELETE FROM chat_rooms WHERE id = ?').run(room.id);
+    }
+    io.emit('rooms-update');
+    res.json({ success: true });
+});
+
+app.get('/api/rooms/:id/members', auth, (req, res) => {
+    const room = db.prepare('SELECT * FROM chat_rooms WHERE id = ?').get(req.params.id);
+    if (!room) return res.status(404).json({ error: 'Salon non trouvé' });
+    if (room.room_type !== 'public' && !isRoomMember(room.id, req.user.id)) return res.status(403).json({ error: 'Accès refusé' });
+    const members = db.prepare(`
+        SELECT u.id, u.username, u.display_name, u.avatar, m.role, m.joined_at
+        FROM chat_room_members m JOIN users u ON u.id = m.user_id
+        WHERE m.room_id = ? ORDER BY (m.role = 'owner') DESC, m.joined_at ASC
+    `).all(room.id);
+    res.json(members);
+});
+
+app.post('/api/rooms/:id/members', auth, (req, res) => {
+    const room = db.prepare('SELECT * FROM chat_rooms WHERE id = ?').get(req.params.id);
+    if (!room) return res.status(404).json({ error: 'Salon non trouvé' });
+    if (!isRoomMember(room.id, req.user.id)) return res.status(403).json({ error: 'Seul un membre peut ajouter quelqu\'un' });
+    const userId = parseInt(req.body.user_id);
+    const user = db.prepare('SELECT id FROM users WHERE id = ?').get(userId);
+    if (!user) return res.status(404).json({ error: 'Utilisateur non trouvé' });
+    db.prepare('INSERT OR IGNORE INTO chat_room_members (room_id, user_id, role) VALUES (?, ?, ?)').run(room.id, userId, 'member');
+    io.emit('rooms-update');
+    res.json({ success: true });
+});
+
+app.get('/api/rooms/:id/messages', auth, (req, res) => {
+    const room = db.prepare('SELECT * FROM chat_rooms WHERE id = ?').get(req.params.id);
+    if (!room) return res.status(404).json({ error: 'Salon non trouvé' });
+    if (room.room_type !== 'public' && !isRoomMember(room.id, req.user.id)) return res.status(403).json({ error: 'Accès refusé' });
+    const messages = db.prepare(`
+        SELECT m.*, u.username, u.display_name, u.avatar
+        FROM chat_room_messages m JOIN users u ON u.id = m.user_id
+        WHERE m.room_id = ? ORDER BY m.id DESC LIMIT 100
+    `).all(room.id).reverse();
+    res.json(messages);
+});
+
+app.post('/api/rooms/:id/messages', auth, (req, res) => {
+    const room = db.prepare('SELECT * FROM chat_rooms WHERE id = ?').get(req.params.id);
+    if (!room) return res.status(404).json({ error: 'Salon non trouvé' });
+    if (room.room_type !== 'public' && !isRoomMember(room.id, req.user.id)) return res.status(403).json({ error: 'Accès refusé' });
+    if (room.room_type === 'public' && !isRoomMember(room.id, req.user.id)) {
+        db.prepare('INSERT OR IGNORE INTO chat_room_members (room_id, user_id, role) VALUES (?, ?, ?)').run(room.id, req.user.id, 'member');
+        io.emit('rooms-update');
+    }
+    const payload = cleanChatPayload(req.body);
+    if (payload.error) return res.status(400).json({ error: payload.error });
+    const result = db.prepare('INSERT INTO chat_room_messages (room_id, user_id, message_type, content, media_url) VALUES (?, ?, ?, ?, ?)').run(room.id, req.user.id, payload.type, payload.text, payload.media);
+    const message = db.prepare(`
+        SELECT m.*, u.username, u.display_name, u.avatar
+        FROM chat_room_messages m JOIN users u ON u.id = m.user_id WHERE m.id = ?
+    `).get(result.lastInsertRowid);
+    io.to(`room-${room.id}`).emit('room-message', message);
     res.status(201).json(message);
 });
 
@@ -524,12 +709,25 @@ io.on('connection', (socket) => {
     console.log('🔌 Client connecté:', socket.id);
 
     socket.on('join', (userId) => {
+        socket.userId = userId;
         socket.join(`user-${userId}`);
         console.log(`👤 User ${userId} joined room`);
     });
 
+    socket.on('join-room', (roomId) => {
+        if (roomId != null) socket.join(`room-${roomId}`);
+    });
+
+    socket.on('leave-room', (roomId) => {
+        if (roomId != null) socket.leave(`room-${roomId}`);
+    });
+
     socket.on('typing', ({ receiverId, isTyping }) => {
         socket.to(`user-${receiverId}`).emit('user-typing', { userId: socket.userId, isTyping });
+    });
+
+    socket.on('room-typing', ({ roomId, username, isTyping }) => {
+        if (roomId != null) socket.to(`room-${roomId}`).emit('room-typing', { roomId, username, isTyping });
     });
 
     socket.on('disconnect', () => {

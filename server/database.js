@@ -160,7 +160,51 @@ db.exec(`
     FOREIGN KEY (follower_id) REFERENCES users(id) ON DELETE CASCADE,
     FOREIGN KEY (following_id) REFERENCES users(id) ON DELETE CASCADE
   );
+
+  CREATE TABLE IF NOT EXISTS chat_rooms (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    description TEXT DEFAULT '',
+    room_type TEXT DEFAULT 'group',
+    icon TEXT DEFAULT '💬',
+    created_by INTEGER,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS chat_room_members (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    room_id INTEGER NOT NULL,
+    user_id INTEGER NOT NULL,
+    role TEXT DEFAULT 'member',
+    joined_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(room_id, user_id),
+    FOREIGN KEY (room_id) REFERENCES chat_rooms(id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  );
+
+  CREATE TABLE IF NOT EXISTS chat_room_messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    room_id INTEGER NOT NULL,
+    user_id INTEGER NOT NULL,
+    message_type TEXT DEFAULT 'text',
+    content TEXT DEFAULT '',
+    media_url TEXT DEFAULT '',
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (room_id) REFERENCES chat_rooms(id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  );
 `);
+
+// Add chat media columns to existing databases
+function ensureColumn(table, column, definition) {
+  const cols = db.prepare(`PRAGMA table_info(${table})`).all();
+  if (!cols.some(c => c.name === column)) {
+    db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+  }
+}
+ensureColumn('messages', 'message_type', "TEXT DEFAULT 'text'");
+ensureColumn('messages', 'media_url', "TEXT DEFAULT ''");
 
 // Seed default admin
 const adminExists = db.prepare('SELECT id FROM users WHERE username = ?').get('AdminOtaku');
@@ -255,6 +299,39 @@ if (postCount === 0) {
     const commentStmt = db.prepare('INSERT INTO comments (user_id, post_id, content) VALUES (?, ?, ?)');
     for (const c of demoComments) {
         commentStmt.run(userIds[c[0]], postIds[c[1] + '|' + c[2]], c[3]);
+    }
+}
+
+// Seed public chat rooms with a few messages
+const roomCount = db.prepare('SELECT COUNT(*) as count FROM chat_rooms').get().count;
+if (roomCount === 0) {
+    const findUser = (username) => db.prepare('SELECT id FROM users WHERE username = ?').get(username);
+    const admin = db.prepare("SELECT id FROM users WHERE role = 'admin' ORDER BY id LIMIT 1").get();
+    const rooms = [
+        ['Général Otaku', 'Parle anime, manga et tout ce qui te passe par la tête.', 'public', '🌸'],
+        ['Théories & Spoilers', 'Les meilleures théories et débats, attention aux spoilers !', 'public', '🔥'],
+        ['Fan Art & AMV', 'Partage tes dessins, montages et créations.', 'public', '🎨']
+    ];
+    const roomIds = {};
+    for (const r of rooms) {
+        const res = db.prepare('INSERT INTO chat_rooms (name, description, room_type, icon, created_by) VALUES (?, ?, ?, ?, ?)').run(r[0], r[1], r[2], r[3], admin ? admin.id : null);
+        roomIds[r[0]] = res.lastInsertRowid;
+    }
+    const seedMessages = [
+        ['Général Otaku', 'SakuraChan', 'Bienvenue dans le salon général ! 🌸 Ici on parle de tout et de rien autour de l\'anime.', '-2 hours'],
+        ['Général Otaku', 'LuffyKing', 'Salut tout le monde ! Vous regardez quoi en ce moment ?', '-90 minutes'],
+        ['Général Otaku', 'GojoSensei', 'Je me refais Jujutsu Kaisen pour la troisième fois 👁️', '-60 minutes'],
+        ['Général Otaku', 'MikuFan', 'Blue Bird en boucle dans la playlist OST 🎵', '-30 minutes'],
+        ['Théories & Spoilers', 'GojoSensei', 'Qui a une théorie solide sur la fin de One Piece ?', '-3 hours'],
+        ['Théories & Spoilers', 'LuffyKing', 'Le trésor est réel, je vous le dis 🏴‍☠️', '-2 hours'],
+        ['Fan Art & AMV', 'MikuFan', 'Postez ici vos derniers dessins et montages ! 🎨', '-5 hours'],
+        ['Fan Art & AMV', 'SakuraChan', 'J\'ai hâte de voir vos créations ✿', '-4 hours']
+    ];
+    const msgStmt = db.prepare("INSERT INTO chat_room_messages (room_id, user_id, message_type, content, created_at) VALUES (?, ?, 'text', ?, datetime('now', ?))");
+    for (const m of seedMessages) {
+        const u = findUser(m[1]);
+        if (!u) continue;
+        msgStmt.run(roomIds[m[0]], u.id, m[2], m[3]);
     }
 }
 
