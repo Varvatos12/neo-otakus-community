@@ -6694,6 +6694,22 @@
             if (e.key === 'Escape') closeModal();
         });
     </script>
+    <!-- CyberDev IA panel -->
+    <button id="cyberdevFab" onclick="toggleCyberdevPanel()" style="position:fixed;bottom:1.2rem;right:1.2rem;z-index:9999;width:56px;height:56px;border-radius:50%;border:none;background:linear-gradient(135deg,#00e5ff,#7c4dff);color:#fff;font-size:1.4rem;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35);">🤖</button>
+    <div id="cyberdevPanel" style="display:none;position:fixed;bottom:5.5rem;right:1.2rem;z-index:9999;width:min(380px,92vw);height:min(520px,70vh);background:#0b0f19;border:1px solid rgba(255,255,255,.12);border-radius:16px;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.45);">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:.6rem .9rem;background:rgba(255,255,255,.06);color:#fff;font-size:.9rem;">
+            <span>CyberDev IA</span>
+            <button onclick="toggleCyberdevPanel()" style="background:none;border:none;color:#fff;font-size:1.1rem;cursor:pointer;">✕</button>
+        </div>
+        <iframe src="https://cyberdev-ai.onrender.com" style="width:100%;height:calc(100% - 40px);border:none;" title="CyberDev IA"></iframe>
+    </div>
+    <script>
+        function toggleCyberdevPanel() {
+            const p = document.getElementById('cyberdevPanel');
+            if (!p) return;
+            p.style.display = p.style.display === 'none' ? 'block' : 'none';
+        }
+    </script>
 </body>
 
 </html>
