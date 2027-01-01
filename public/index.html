@@ -3170,11 +3170,24 @@
             background: #140b26;
         }
         .hero-art-frame img {
+            position: absolute; inset: 0;
             width: 100%; height: 100%; object-fit: cover;
             transform: scale(1.28);
             transition: transform 0.6s ease;
+            opacity: 0;
+            animation: heroFade 12s infinite;
         }
-        .hero-art:hover .hero-art-frame img { transform: scale(1.34) rotate(1.5deg); }
+        .hero-art-frame img:nth-child(1) { animation-delay: 0s; }
+        .hero-art-frame img:nth-child(2) { animation-delay: 4s; }
+        .hero-art-frame img:nth-child(3) { animation-delay: 8s; }
+        @keyframes heroFade {
+            0% { opacity: 0; transform: scale(1.2); }
+            8% { opacity: 1; transform: scale(1.28); }
+            33% { opacity: 1; transform: scale(1.32); }
+            41% { opacity: 0; transform: scale(1.36); }
+            100% { opacity: 0; transform: scale(1.2); }
+        }
+        .hero-art:hover .hero-art-frame img { animation-play-state: paused; transform: scale(1.34) rotate(1.5deg); }
         .hero-sticker {
             position: absolute; z-index: 3;
             font-family: var(--font-jp); font-weight: 700; font-size: 0.82rem;
@@ -3670,6 +3683,7 @@
             <a onclick="showPage('games')"><i class="fas fa-gamepad"></i> Jeux</a>
             <a onclick="showPage('music')"><i class="fas fa-music"></i> Musique</a>
             <a onclick="showPage('chat')"><i class="fas fa-comment"></i> Chat<span class="nav-badge" id="navChatBadge" style="display:none">0</span></a>
+            <a id="navAdminLink" style="display:none;" onclick="showPage('admin')"><i class="fas fa-shield-alt"></i> Admin</a>
         </div>
         <div class="nav-actions">
             <button class="btn-neon cart-btn" onclick="showPage('shop')" title="Voir le panier" aria-label="Voir le panier">
@@ -3709,8 +3723,10 @@
                 <span class="hero-sticker s2">アニメ</span>
                 <span class="hero-sticker s3">🌸 カワイイ</span>
                 <span class="hero-sticker s4">漫画 × 音楽</span>
-                <div class="hero-art-frame">
-                    <img src="/assets/hero-otaku.jpg" alt="Otaku girl avec un bol de nouilles et des pétales de sakura">
+                <div class="hero-art-frame hero-carousel" id="heroCarousel">
+                    <img src="/assets/hero-otaku.jpg" alt="Otaku girl avec un bol de nouilles et des pétales de sakura" class="hero-slide active">
+                    <img src="/assets/hero-2.jpg" alt="Otaku cyberpunk" class="hero-slide">
+                    <img src="/assets/hero-3.jpg" alt="Mascotte kawaii" class="hero-slide">
                 </div>
             </div>
         </div>
@@ -3911,6 +3927,39 @@
                         <button onclick="sendMessage()" title="Envoyer" aria-label="Envoyer"><i class="fas fa-paper-plane"></i></button>
                     </div>
                 </section>
+            </div>
+        </div>
+
+        <!-- PAGE: ADMIN -->
+        <div class="page-tab" id="page-admin">
+            <h2 class="section-title"><i class="fas fa-shield-alt"></i> Panneau Admin<span class="jp-sub">管理</span></h2>
+            <div class="account-layout">
+                <aside class="account-side">
+                    <nav class="account-menu">
+                        <button class="account-tab active" data-tab="users" onclick="switchAdminTab('users')"><i class="fas fa-users"></i> Utilisateurs</button>
+                        <button class="account-tab" data-tab="products" onclick="switchAdminTab('products')"><i class="fas fa-store"></i> Produits</button>
+                    </nav>
+                </aside>
+                <div class="account-main">
+                    <section class="account-card account-section" id="adminTab-users">
+                        <h3><i class="fas fa-users"></i> Utilisateurs</h3>
+                        <div id="adminUsersList"></div>
+                    </section>
+                    <section class="account-card account-section" id="adminTab-products" style="display:none;">
+                        <h3><i class="fas fa-store"></i> Produits</h3>
+                        <form id="adminProductForm" onsubmit="addAdminProduct(event)" style="margin-bottom:1rem;">
+                            <div class="form-group"><label>Nom</label><input id="adminProdName" required></div>
+                            <div class="form-group"><label>Description</label><input id="adminProdDesc"></div>
+                            <div class="form-group"><label>Prix</label><input id="adminProdPrice" type="number" step="0.01" required></div>
+                            <div class="form-group"><label>Catégorie</label><input id="adminProdCat" value="figurine"></div>
+                            <div class="form-group"><label>Stock</label><input id="adminProdStock" type="number" value="10"></div>
+                            <div class="form-group"><label><input type="checkbox" id="adminProdFeatured"> Mis en avant</label></div>
+                            <div class="form-group"><label>Image</label><input type="file" id="adminProdImage" accept="image/*"></div>
+                            <button class="btn-submit" type="submit"><i class="fas fa-plus"></i> Ajouter le produit</button>
+                        </form>
+                        <div id="adminProductsList"></div>
+                    </section>
+                </div>
             </div>
         </div>
 
@@ -4460,6 +4509,87 @@
             return prefs;
         }
 
+        function switchAdminTab(tab) {
+            document.querySelectorAll('#page-admin .account-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+            document.querySelectorAll('#page-admin .account-section').forEach(s => {
+                s.style.display = s.id === 'adminTab-' + tab ? 'block' : 'none';
+            });
+        }
+
+        async function loadAdminUsers() {
+            const box = document.getElementById('adminUsersList');
+            if (!box) return;
+            try {
+                const res = await fetch('/api/admin/users', { headers: { 'Authorization': `Bearer ${token}` } });
+                if (!res.ok) { box.innerHTML = '<div class="chat-empty">Accès refusé.</div>'; return; }
+                const users = await res.json();
+                box.innerHTML = `<table style="width:100%;border-collapse:collapse;font-size:0.85rem;">
+                    <thead><tr><th style="text-align:left;padding:0.4rem;">Pseudo</th><th>Email</th><th>Rôle</th><th>XP</th><th>Action</th></tr></thead>
+                    <tbody>${users.map(u => `
+                        <tr style="border-top:1px solid var(--border-glow);">
+                            <td style="padding:0.4rem;">${escapeChatHtml(u.username)}</td>
+                            <td>${escapeChatHtml(u.email)}</td>
+                            <td>${escapeChatHtml(u.role)}</td>
+                            <td>${u.xp}</td>
+                            <td><button class="btn-neon" style="padding:0.25rem 0.5rem;font-size:0.75rem;" onclick="toggleUserRole(${u.id}, '${u.role === 'admin' ? 'member' : 'admin'}')">${u.role === 'admin' ? 'Rétrograder' : 'Promouvoir'}</button></td>
+                        </tr>`).join('')}</tbody>
+                </table>`;
+            } catch (e) { box.innerHTML = '<div class="chat-empty">Erreur.</div>'; }
+        }
+
+        async function toggleUserRole(id, role) {
+            try {
+                const res = await fetch(`/api/admin/users/${id}/role`, {
+                    method: 'PUT', headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ role })
+                });
+                if (res.ok) { showNotification('Rôle mis à jour', 'success'); loadAdminUsers(); }
+                else { const d = await res.json(); showNotification(d.error || 'Erreur', 'error'); }
+            } catch (e) { showNotification('Erreur', 'error'); }
+        }
+
+        async function loadAdminProducts() {
+            const box = document.getElementById('adminProductsList');
+            if (!box) return;
+            try {
+                const res = await fetch('/api/products');
+                if (!res.ok) { box.innerHTML = '<div class="chat-empty">Erreur.</div>'; return; }
+                const products = await res.json();
+                box.innerHTML = products.map(p => `
+                    <div class="chat-user" style="justify-content:space-between;">
+                        <span>${escapeChatHtml(p.name)} — ${p.price}€ (stock ${p.stock})</span>
+                        <button class="btn-neon" style="padding:0.25rem 0.5rem;font-size:0.75rem;color:var(--neon-pink);" onclick="deleteAdminProduct(${p.id})"><i class="fas fa-trash"></i></button>
+                    </div>`).join('') || '<div class="chat-empty">Aucun produit.</div>';
+            } catch (e) { box.innerHTML = '<div class="chat-empty">Erreur.</div>'; }
+        }
+
+        async function addAdminProduct(e) {
+            e.preventDefault();
+            const fd = new FormData();
+            fd.append('name', document.getElementById('adminProdName').value);
+            fd.append('description', document.getElementById('adminProdDesc').value);
+            fd.append('price', document.getElementById('adminProdPrice').value);
+            fd.append('category', document.getElementById('adminProdCat').value);
+            fd.append('stock', document.getElementById('adminProdStock').value);
+            fd.append('is_featured', document.getElementById('adminProdFeatured').checked ? '1' : '0');
+            const file = document.getElementById('adminProdImage').files[0];
+            if (file) fd.append('image', file);
+            try {
+                const res = await fetch('/api/admin/products', { method: 'POST', headers: { 'Authorization': `Bearer ${token}` }, body: fd });
+                if (res.ok) { showNotification('Produit ajouté', 'success'); loadAdminProducts(); document.getElementById('adminProductForm').reset(); }
+                else { const d = await res.json(); showNotification(d.error || 'Erreur', 'error'); }
+            } catch (e) { showNotification('Erreur', 'error'); }
+        }
+
+        async function deleteAdminProduct(id) {
+            if (!confirm('Supprimer ce produit ?')) return;
+            try {
+                const res = await fetch(`/api/admin/products/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` } });
+                if (res.ok) { showNotification('Produit supprimé', 'success'); loadAdminProducts(); }
+                else { const d = await res.json(); showNotification(d.error || 'Erreur', 'error'); }
+            } catch (e) { showNotification('Erreur', 'error'); }
+        }
+
         function openAccountPanel() {
             if (!currentUser) return openModal('login');
             showPage('account');
@@ -4615,6 +4745,8 @@
                 document.getElementById('navAvatar').src = currentUser.avatar;
                 document.getElementById('createPostAvatar').src = currentUser.avatar;
                 document.getElementById('userLevelBadge').textContent = `Lv.${currentUser.level}`;
+                const adminLink = document.getElementById('navAdminLink');
+                if (adminLink) adminLink.style.display = currentUser.role === 'admin' ? '' : 'none';
                 if (socket) socket.emit('join', currentUser.id);
                 loadConversations();
                 loadRooms();
@@ -4809,6 +4941,12 @@
                 if (!currentUser) { openModal('login'); showPage('feed'); return; }
                 renderAccountPanel();
                 switchAccountTab('profile');
+            }
+            if (page === 'admin') {
+                if (!currentUser || currentUser.role !== 'admin') { showNotification('Accès réservé admin', 'error'); showPage('feed'); return; }
+                loadAdminUsers();
+                loadAdminProducts();
+                switchAdminTab('users');
             }
             if (page === 'profile' && currentUser) showProfile();
             if (page === 'music') loadMusic('all');
