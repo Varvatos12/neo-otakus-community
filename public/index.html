@@ -4889,15 +4889,7 @@
         async function loadHeroCarousel() {
             const frame = document.getElementById('heroCarousel');
             if (!frame) return;
-            let urls = [];
-            try {
-                const res = await fetch('https://nekos.best/api/v2/husbando?amount=10');
-                if (res.ok) {
-                    const data = await res.json();
-                    urls = (data.results || []).map(r => r.url).filter(Boolean);
-                }
-            } catch (e) {}
-            if (urls.length < 3) urls = ['/assets/hero-otaku.jpg', '/assets/hero-2.jpg', '/assets/hero-3.jpg'];
+            let urls = ['/assets/naruto.jpg', '/assets/sungjinwoo.jpg', '/assets/hero-otaku.jpg', '/assets/hero-2.jpg', '/assets/hero-3.jpg'];
             frame.innerHTML = urls.map((u, i) => `<img src="${u}" alt="Anime ${i + 1}" class="hero-slide ${i === 0 ? 'active' : ''}">`).join('');
             if (heroRotationTimer) clearInterval(heroRotationTimer);
             let idx = 0;
