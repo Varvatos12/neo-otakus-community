@@ -3715,7 +3715,10 @@
                     <button class="btn-hero btn-hero-primary" onclick="showPage('feed')"><i class="fas fa-rocket"></i> Explorer</button>
                     <button class="btn-hero btn-hero-secondary" onclick="openModal('register')"><i class="fas fa-user-plus"></i> Rejoindre</button>
                     <button class="btn-hero btn-hero-secondary" id="installAppBtn" style="display:none;" onclick="installApp()"><i class="fas fa-download"></i> Installer l'app</button>
-                    <a class="btn-hero btn-hero-secondary" href="/assets/neo-otakus.apk" download><i class="fab fa-android"></i> APK Android</a>
+                    <span id="apkDownloadWrap" style="display:none;">
+                        <a class="btn-hero btn-hero-secondary" href="/assets/neo-otakus.apk" download><i class="fab fa-android"></i> APK Android</a>
+                    </span>
+                    <span id="apkPlaceholder" style="font-size:0.85rem;color:var(--text-secondary);">APK Android bientôt disponible</span>
                 </div>
             </div>
             <div class="hero-art">
@@ -4285,6 +4288,7 @@
             if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
             if (token) loadUser();
             loadHeroCarousel();
+            checkApkExists();
             loadStats();
             loadFeed('all');
             loadShop('all');
@@ -4846,6 +4850,24 @@
                 idx = (idx + 1) % s.length;
                 s[idx].classList.add('active');
             }, 3000);
+        }
+
+        async function checkApkExists() {
+            const wrap = document.getElementById('apkDownloadWrap');
+            const placeholder = document.getElementById('apkPlaceholder');
+            try {
+                const res = await fetch('/assets/neo-otakus.apk', { method: 'HEAD' });
+                if (res.ok) {
+                    if (wrap) wrap.style.display = '';
+                    if (placeholder) placeholder.style.display = 'none';
+                } else {
+                    if (wrap) wrap.style.display = 'none';
+                    if (placeholder) placeholder.style.display = '';
+                }
+            } catch (e) {
+                if (wrap) wrap.style.display = 'none';
+                if (placeholder) placeholder.style.display = '';
+            }
         }
 
         function openAccountPanel() {
