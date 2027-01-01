@@ -5562,7 +5562,7 @@
                 loadAdminRooms();
                 switchAdminTab('users');
             }
-            if (page === 'profile' && currentUser) showProfile();
+            if (page === 'profile' && currentUser) viewProfile(currentUser.id);
             if (page === 'music') loadMusic('all');
             if (page === 'notifications') loadNotifications();
             if (page === 'favorites') loadFavoritesPage();
@@ -6925,12 +6925,11 @@
         // ========== PROFILE ==========
         async function showProfile() {
             if (!currentUser) return openModal('login');
-            viewProfile(currentUser.id);
+            showPage('profile');
         }
 
         async function viewProfile(userId) {
             viewedProfileId = userId;
-            showPage('profile');
             try {
                 const res = await fetch(`/api/users/${userId}`);
                 const user = await res.json();
