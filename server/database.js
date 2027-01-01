@@ -2,9 +2,10 @@ const Database = require('better-sqlite3');
 const path = require('path');
 const bcrypt = require('bcryptjs');
 
-const dbPath = path.join(__dirname, '..', 'data', 'neootakus.db');
 const fs = require('fs');
-fs.mkdirSync(path.join(__dirname, '..', 'data'), { recursive: true });
+const dataDir = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
+const dbPath = path.join(dataDir, 'neootakus.db');
+fs.mkdirSync(dataDir, { recursive: true });
 
 const db = new Database(dbPath);
 
@@ -194,6 +195,17 @@ db.exec(`
     FOREIGN KEY (room_id) REFERENCES chat_rooms(id) ON DELETE CASCADE,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
   );
+
+  CREATE TABLE IF NOT EXISTS message_reactions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    scope TEXT NOT NULL,
+    message_id INTEGER NOT NULL,
+    user_id INTEGER NOT NULL,
+    emoji TEXT NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(scope, message_id, user_id, emoji),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  );
 `);
 
 // Add chat media columns to existing databases
@@ -205,6 +217,7 @@ function ensureColumn(table, column, definition) {
 }
 ensureColumn('messages', 'message_type', "TEXT DEFAULT 'text'");
 ensureColumn('messages', 'media_url', "TEXT DEFAULT ''");
+ensureColumn('chat_room_members', 'last_read_message_id', 'INTEGER DEFAULT 0');
 
 // Seed default admin
 const adminExists = db.prepare('SELECT id FROM users WHERE username = ?').get('AdminOtaku');

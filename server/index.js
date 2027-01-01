@@ -26,7 +26,7 @@ app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 app.use(express.static(path.join(__dirname, '..', 'public')));
 
 // Ensure upload directories
-const uploadsDir = path.join(__dirname, '..', 'uploads');
+const uploadsDir = process.env.UPLOADS_DIR || path.join(__dirname, '..', 'uploads');
 const videoDir = path.join(uploadsDir, 'videos');
 const imagesDir = path.join(uploadsDir, 'images');
 const avatarsDir = path.join(uploadsDir, 'avatars');
@@ -270,15 +270,36 @@ app.post('/api/posts/:id/comments', auth, (req, res) => {
 });
 
 // ============ MESSAGES (CHAT) ============
+const CHAT_REACTIONS = ['❤️', '😂', '🔥', '😮', '😢', '👍', '🌸', '🎉'];
+
+function getReactionsMap(scope, ids) {
+    if (!ids.length) return {};
+    const placeholders = ids.map(() => '?').join(',');
+    const rows = db.prepare(`SELECT message_id, emoji, user_id FROM message_reactions WHERE scope = ? AND message_id IN (${placeholders})`).all(scope, ...ids);
+    const map = {};
+    for (const r of rows) {
+        if (!map[r.message_id]) map[r.message_id] = {};
+        if (!map[r.message_id][r.emoji]) map[r.message_id][r.emoji] = [];
+        map[r.message_id][r.emoji].push(r.user_id);
+    }
+    return map;
+}
+
+function withReactions(messages, scope) {
+    const map = getReactionsMap(scope, messages.map(m => m.id));
+    return messages.map(m => ({ ...m, reactions: map[m.id] || {} }));
+}
+
 app.get('/api/conversations', auth, (req, res) => {
     const conversations = db.prepare(`
-    SELECT c.*, u1.username as user1_name, u1.avatar as user1_avatar, u2.username as user2_name, u2.avatar as user2_avatar
+    SELECT c.*, u1.username as user1_name, u1.avatar as user1_avatar, u2.username as user2_name, u2.avatar as user2_avatar,
+      (SELECT COUNT(*) FROM messages m WHERE m.sender_id = CASE WHEN c.user1_id = ? THEN c.user2_id ELSE c.user1_id END AND m.receiver_id = ? AND m.is_read = 0) as unread
     FROM conversations c
     JOIN users u1 ON u1.id = c.user1_id
     JOIN users u2 ON u2.id = c.user2_id
     WHERE c.user1_id = ? OR c.user2_id = ?
     ORDER BY c.last_message_at DESC
-  `).all(req.user.id, req.user.id);
+  `).all(req.user.id, req.user.id, req.user.id, req.user.id);
 
     const enriched = conversations.map(c => {
         const otherUser = c.user1_id === req.user.id ? { id: c.user2_id, username: c.user2_name, avatar: c.user2_avatar } : { id: c.user1_id, username: c.user1_name, avatar: c.user1_avatar };
@@ -298,11 +319,17 @@ app.get('/api/conversations/:userId', auth, (req, res) => {
         conv = { id: result.lastInsertRowid, user1_id: user1, user2_id: user2 };
     }
 
-    const messages = db.prepare('SELECT m.*, u.username, u.avatar FROM messages m JOIN users u ON u.id = m.sender_id WHERE (m.sender_id = ? AND m.receiver_id = ?) OR (m.sender_id = ? AND m.receiver_id = ?) ORDER BY m.created_at ASC LIMIT 50').all(req.user.id, req.params.userId, req.params.userId, req.user.id);
+    const rows = db.prepare('SELECT m.*, u.username, u.display_name, u.avatar FROM messages m JOIN users u ON u.id = m.sender_id WHERE (m.sender_id = ? AND m.receiver_id = ?) OR (m.sender_id = ? AND m.receiver_id = ?) ORDER BY m.id ASC LIMIT 100').all(req.user.id, req.params.userId, req.params.userId, req.user.id);
+    const messages = withReactions(rows, 'private');
 
     db.prepare('UPDATE messages SET is_read = 1 WHERE sender_id = ? AND receiver_id = ? AND is_read = 0').run(req.params.userId, req.user.id);
 
     res.json({ conversation: conv, messages });
+});
+
+app.post('/api/conversations/:userId/read', auth, (req, res) => {
+    db.prepare('UPDATE messages SET is_read = 1 WHERE sender_id = ? AND receiver_id = ? AND is_read = 0').run(req.params.userId, req.user.id);
+    res.json({ success: true });
 });
 
 function cleanChatPayload(body) {
@@ -353,7 +380,19 @@ app.post('/api/messages', auth, (req, res) => {
     io.to(`user-${receiverId}`).emit('new-message', message);
     io.to(`user-${req.user.id}`).emit('new-message', message);
 
-    res.status(201).json(message);
+    res.status(201).json({ ...message, reactions: {} });
+});
+
+app.delete('/api/messages/:id', auth, (req, res) => {
+    const message = db.prepare('SELECT * FROM messages WHERE id = ?').get(req.params.id);
+    if (!message) return res.status(404).json({ error: 'Message non trouvé' });
+    if (message.sender_id !== req.user.id && req.user.role !== 'admin') return res.status(403).json({ error: 'Non autorisé' });
+    db.prepare('DELETE FROM message_reactions WHERE scope = ? AND message_id = ?').run('private', message.id);
+    db.prepare('DELETE FROM messages WHERE id = ?').run(message.id);
+    const payload = { id: message.id, sender_id: message.sender_id, receiver_id: message.receiver_id };
+    io.to(`user-${message.sender_id}`).emit('private-message-deleted', payload);
+    io.to(`user-${message.receiver_id}`).emit('private-message-deleted', payload);
+    res.json({ success: true });
 });
 
 // ============ CHAT UPLOAD (PHOTO / VIDEO / VOCAL) ============
@@ -397,12 +436,16 @@ app.get('/api/rooms', auth, (req, res) => {
             (SELECT content FROM chat_room_messages msg WHERE msg.room_id = r.id ORDER BY msg.id DESC LIMIT 1) as last_message,
             (SELECT message_type FROM chat_room_messages msg WHERE msg.room_id = r.id ORDER BY msg.id DESC LIMIT 1) as last_message_type,
             (SELECT created_at FROM chat_room_messages msg WHERE msg.room_id = r.id ORDER BY msg.id DESC LIMIT 1) as last_message_at,
-            EXISTS(SELECT 1 FROM chat_room_members m WHERE m.room_id = r.id AND m.user_id = ?) as is_member
+            EXISTS(SELECT 1 FROM chat_room_members m WHERE m.room_id = r.id AND m.user_id = ?) as is_member,
+            CASE WHEN EXISTS(SELECT 1 FROM chat_room_members m3 WHERE m3.room_id = r.id AND m3.user_id = ?)
+                THEN (SELECT COUNT(*) FROM chat_room_messages msg WHERE msg.room_id = r.id AND msg.user_id != ?
+                    AND msg.id > COALESCE((SELECT m2.last_read_message_id FROM chat_room_members m2 WHERE m2.room_id = r.id AND m2.user_id = ?), 0))
+                ELSE 0 END as unread
         FROM chat_rooms r
         LEFT JOIN users u ON u.id = r.created_by
         WHERE r.room_type = 'public' OR EXISTS(SELECT 1 FROM chat_room_members m WHERE m.room_id = r.id AND m.user_id = ?)
         ORDER BY (r.room_type = 'public') DESC, COALESCE(last_message_at, r.created_at) DESC
-    `).all(req.user.id, req.user.id);
+    `).all(req.user.id, req.user.id, req.user.id, req.user.id, req.user.id);
     res.json(rooms);
 });
 
@@ -482,12 +525,16 @@ app.get('/api/rooms/:id/messages', auth, (req, res) => {
     const room = db.prepare('SELECT * FROM chat_rooms WHERE id = ?').get(req.params.id);
     if (!room) return res.status(404).json({ error: 'Salon non trouvé' });
     if (room.room_type !== 'public' && !isRoomMember(room.id, req.user.id)) return res.status(403).json({ error: 'Accès refusé' });
-    const messages = db.prepare(`
+    const rows = db.prepare(`
         SELECT m.*, u.username, u.display_name, u.avatar
         FROM chat_room_messages m JOIN users u ON u.id = m.user_id
         WHERE m.room_id = ? ORDER BY m.id DESC LIMIT 100
     `).all(room.id).reverse();
-    res.json(messages);
+    if (isRoomMember(room.id, req.user.id)) {
+        const last = db.prepare('SELECT MAX(id) as maxId FROM chat_room_messages WHERE room_id = ?').get(room.id).maxId || 0;
+        db.prepare('UPDATE chat_room_members SET last_read_message_id = ? WHERE room_id = ? AND user_id = ?').run(last, room.id, req.user.id);
+    }
+    res.json(withReactions(rows, 'room'));
 });
 
 app.post('/api/rooms/:id/messages', auth, (req, res) => {
@@ -501,12 +548,71 @@ app.post('/api/rooms/:id/messages', auth, (req, res) => {
     const payload = cleanChatPayload(req.body);
     if (payload.error) return res.status(400).json({ error: payload.error });
     const result = db.prepare('INSERT INTO chat_room_messages (room_id, user_id, message_type, content, media_url) VALUES (?, ?, ?, ?, ?)').run(room.id, req.user.id, payload.type, payload.text, payload.media);
+    db.prepare('UPDATE chat_room_members SET last_read_message_id = ? WHERE room_id = ? AND user_id = ?').run(result.lastInsertRowid, room.id, req.user.id);
     const message = db.prepare(`
         SELECT m.*, u.username, u.display_name, u.avatar
         FROM chat_room_messages m JOIN users u ON u.id = m.user_id WHERE m.id = ?
     `).get(result.lastInsertRowid);
-    io.to(`room-${room.id}`).emit('room-message', message);
-    res.status(201).json(message);
+    io.to(`room-${room.id}`).emit('room-message', { ...message, reactions: {} });
+    res.status(201).json({ ...message, reactions: {} });
+});
+
+app.post('/api/rooms/:id/read', auth, (req, res) => {
+    const room = db.prepare('SELECT * FROM chat_rooms WHERE id = ?').get(req.params.id);
+    if (!room) return res.status(404).json({ error: 'Salon non trouvé' });
+    if (isRoomMember(room.id, req.user.id)) {
+        const last = db.prepare('SELECT MAX(id) as maxId FROM chat_room_messages WHERE room_id = ?').get(room.id).maxId || 0;
+        db.prepare('UPDATE chat_room_members SET last_read_message_id = ? WHERE room_id = ? AND user_id = ?').run(last, room.id, req.user.id);
+    }
+    res.json({ success: true });
+});
+
+app.delete('/api/rooms/:id/messages/:mid', auth, (req, res) => {
+    const room = db.prepare('SELECT * FROM chat_rooms WHERE id = ?').get(req.params.id);
+    if (!room) return res.status(404).json({ error: 'Salon non trouvé' });
+    const message = db.prepare('SELECT * FROM chat_room_messages WHERE id = ? AND room_id = ?').get(req.params.mid, room.id);
+    if (!message) return res.status(404).json({ error: 'Message non trouvé' });
+    const isOwner = room.created_by === req.user.id || isRoomMember(room.id, req.user.id) && db.prepare("SELECT role FROM chat_room_members WHERE room_id = ? AND user_id = ?").get(room.id, req.user.id).role === 'owner';
+    if (message.user_id !== req.user.id && !isOwner && req.user.role !== 'admin') return res.status(403).json({ error: 'Non autorisé' });
+    db.prepare('DELETE FROM message_reactions WHERE scope = ? AND message_id = ?').run('room', message.id);
+    db.prepare('DELETE FROM chat_room_messages WHERE id = ?').run(message.id);
+    io.to(`room-${room.id}`).emit('room-message-deleted', { id: message.id, room_id: room.id });
+    res.json({ success: true });
+});
+
+// ============ CHAT REACTIONS ============
+app.post('/api/chat/reactions', auth, (req, res) => {
+    const scope = req.body.scope === 'room' ? 'room' : req.body.scope === 'private' ? 'private' : null;
+    const emoji = req.body.emoji;
+    const messageId = parseInt(req.body.message_id);
+    if (!scope || !CHAT_REACTIONS.includes(emoji) || !messageId) return res.status(400).json({ error: 'Réaction invalide' });
+
+    let target;
+    let roomId = null;
+    if (scope === 'private') {
+        target = db.prepare('SELECT * FROM messages WHERE id = ?').get(messageId);
+        if (!target) return res.status(404).json({ error: 'Message non trouvé' });
+        if (target.sender_id !== req.user.id && target.receiver_id !== req.user.id) return res.status(403).json({ error: 'Accès refusé' });
+    } else {
+        target = db.prepare('SELECT m.*, r.room_type FROM chat_room_messages m JOIN chat_rooms r ON r.id = m.room_id WHERE m.id = ?').get(messageId);
+        if (!target) return res.status(404).json({ error: 'Message non trouvé' });
+        roomId = target.room_id;
+        if (target.room_type !== 'public' && !isRoomMember(roomId, req.user.id)) return res.status(403).json({ error: 'Accès refusé' });
+    }
+
+    const existing = db.prepare('SELECT id FROM message_reactions WHERE scope = ? AND message_id = ? AND user_id = ? AND emoji = ?').get(scope, messageId, req.user.id, emoji);
+    if (existing) db.prepare('DELETE FROM message_reactions WHERE id = ?').run(existing.id);
+    else db.prepare('INSERT INTO message_reactions (scope, message_id, user_id, emoji) VALUES (?, ?, ?, ?)').run(scope, messageId, req.user.id, emoji);
+
+    const map = getReactionsMap(scope, [messageId]);
+    const reactions = map[messageId] || {};
+    if (scope === 'private') {
+        io.to(`user-${target.sender_id}`).emit('chat-reaction', { scope, message_id: messageId, reactions });
+        io.to(`user-${target.receiver_id}`).emit('chat-reaction', { scope, message_id: messageId, reactions });
+    } else {
+        io.to(`room-${roomId}`).emit('chat-reaction', { scope, message_id: messageId, room_id: roomId, reactions });
+    }
+    res.json({ reactions });
 });
 
 // ============ SHOP ============
@@ -705,13 +811,27 @@ app.use((err, req, res, next) => {
 });
 
 // ============ SOCKET.IO ============
+const onlineCounts = new Map();
+function broadcastPresence() {
+    io.emit('presence', Array.from(onlineCounts.keys()));
+}
+
 io.on('connection', (socket) => {
     console.log('🔌 Client connecté:', socket.id);
 
     socket.on('join', (userId) => {
-        socket.userId = userId;
-        socket.join(`user-${userId}`);
-        console.log(`👤 User ${userId} joined room`);
+        const uid = parseInt(userId);
+        if (!uid) return;
+        if (socket.userId && socket.userId !== uid) {
+            const prev = (onlineCounts.get(socket.userId) || 1) - 1;
+            if (prev <= 0) onlineCounts.delete(socket.userId); else onlineCounts.set(socket.userId, prev);
+        }
+        socket.userId = uid;
+        socket.join(`user-${uid}`);
+        onlineCounts.set(uid, (onlineCounts.get(uid) || 0) + 1);
+        socket.emit('presence', Array.from(onlineCounts.keys()));
+        broadcastPresence();
+        console.log(`👤 User ${uid} joined room`);
     });
 
     socket.on('join-room', (roomId) => {
@@ -731,6 +851,11 @@ io.on('connection', (socket) => {
     });
 
     socket.on('disconnect', () => {
+        if (socket.userId) {
+            const left = (onlineCounts.get(socket.userId) || 1) - 1;
+            if (left <= 0) onlineCounts.delete(socket.userId); else onlineCounts.set(socket.userId, left);
+            broadcastPresence();
+        }
         console.log('🔌 Client déconnecté:', socket.id);
     });
 });
