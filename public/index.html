@@ -3858,7 +3858,6 @@
                         <button class="chat-tab" id="chatTabGroups" onclick="switchChatTab('groups')"><i class="fas fa-users"></i> Groupes</button>
                         <button class="chat-tab" id="chatTabPublic" onclick="switchChatTab('public')"><i class="fas fa-globe"></i> Public</button>
                     </div>
-                    <button class="btn-neon chat-new-group" id="chatNewGroupBtn" onclick="openGroupModal()"><i class="fas fa-plus"></i> Créer un groupe</button>
                     <div class="chat-panel" id="chatPrivatePanel">
                         <div class="search-bar">
                             <input id="chatSearch" placeholder="Rechercher un utilisateur..." onkeyup="searchUsers(this.value)">
@@ -5315,8 +5314,6 @@
                 priv.style.display = chatTab === 'private' ? 'flex' : 'none';
                 rooms.style.display = chatTab === 'private' ? 'none' : 'flex';
             }
-            const newBtn = document.getElementById('chatNewGroupBtn');
-            if (newBtn) newBtn.style.display = chatTab === 'public' ? 'none' : '';
         }
 
         function switchChatTab(tab) {
@@ -5425,11 +5422,12 @@
             const wanted = chatTab === 'groups' ? 'group' : 'public';
             const list = chatRooms.filter(r => r.room_type === wanted);
             const title = chatTab === 'groups' ? '<i class="fas fa-users"></i> Mes groupes' : '<i class="fas fa-globe"></i> Salons publics';
+            const createBtn = chatTab === 'groups' ? `<button class="btn-neon chat-new-group" onclick="openGroupModal()" style="width:100%;margin-bottom:0.5rem;"><i class="fas fa-plus"></i> Créer un groupe</button>` : '';
             if (!list.length) {
-                box.innerHTML = `<h3>${title}</h3><div class="chat-empty" style="padding:0.8rem;">${chatTab === 'groups' ? 'Aucun groupe pour le moment. Crée-en un !' : 'Aucun salon public.'}</div>`;
+                box.innerHTML = createBtn + `<h3>${title}</h3><div class="chat-empty" style="padding:0.8rem;">${chatTab === 'groups' ? 'Aucun groupe pour le moment. Crée-en un !' : 'Aucun salon public.'}</div>`;
                 return;
             }
-            box.innerHTML = `<h3>${title}</h3>` + list.map(r => {
+            box.innerHTML = createBtn + `<h3>${title}</h3>` + list.map(r => {
                 const active = chatMode === 'room' && currentRoomId === r.id ? 'active' : '';
                 const preview = r.last_message || r.description || 'Aucun message';
                 const icon = escapeChatHtml(r.icon || (r.room_type === 'public' ? '🌐' : '💬'));
