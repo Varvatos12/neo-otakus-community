@@ -5032,59 +5032,44 @@
             const quote = c.quote || '';
             const lvl = c.level || 1;
             const tpl = c.template || 'spotlight';
-            const base = 'width:260px;height:360px;border-radius:16px;padding:1rem;position:relative;overflow:hidden;color:#fff;font-family:Orbitron,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.4);';
-            if (tpl === 'power') {
-                return `<div style="${base}background:linear-gradient(135deg,#1a1a2e,#16213e);border:2px solid #ff5f95;">
-                    <div style="text-align:center;"><img src="${avatar}" style="width:90px;height:90px;border-radius:50%;border:3px solid #ff5f95;object-fit:cover;"></div>
-                    <div style="text-align:center;margin-top:.5rem;font-size:1.1rem;font-weight:700;">${name}</div>
-                    <div style="text-align:center;font-size:.75rem;color:#ffb23f;">Lv.${lvl} • ${anime}</div>
-                    <div style="margin-top:.8rem;font-size:.8rem;">
-                        <div>Puissance: ${c.power}</div><div class="xp-bar" style="height:6px;"><div class="xp-bar-fill" style="width:${c.power}%;"></div></div>
-                        <div>Vitesse: ${c.speed}</div><div class="xp-bar" style="height:6px;"><div class="xp-bar-fill" style="width:${c.speed}%;background:#38bdf8;"></div></div>
-                        <div>Compétence: ${c.skill}</div><div class="xp-bar" style="height:6px;"><div class="xp-bar-fill" style="width:${c.skill}%;background:#a56bff;"></div></div>
+            const accent = tpl === 'power' ? '#ff5f95' : tpl === 'fan' ? '#a56bff' : tpl === 'scene' ? '#ffb23f' : tpl === 'showcase' ? '#00e5ff' : '#a56bff';
+            const grad = tpl === 'fan' ? 'linear-gradient(135deg,#ff5f95,#a56bff)' : tpl === 'scene' ? 'linear-gradient(135deg,#1a1a2e,#0f3460)' : 'linear-gradient(135deg,#0a0a1f,#1a1a3e)';
+            const power = c.power || 50; const speed = c.speed || 50; const skill = c.skill || 50;
+            return `
+            <div style="width:340px;height:210px;border-radius:16px;position:relative;overflow:hidden;color:#fff;font-family:'Rajdhani',sans-serif;box-shadow:0 14px 40px rgba(0,0,0,.55),0 0 24px ${accent}55;border:1px solid ${accent}88;background:${grad};">
+                <!-- decorative grid -->
+                <div style="position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 18px,${accent}12 18px 19px),repeating-linear-gradient(90deg,transparent 0 18px,${accent}12 18px 19px);pointer-events:none;"></div>
+                <!-- holographic shimmer -->
+                <div style="position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,${accent}33 45%,transparent 60%);pointer-events:none;"></div>
+                <!-- scan lines -->
+                <div style="position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.03) 0 1px,transparent 1px 3px);pointer-events:none;opacity:.6;"></div>
+                <div style="position:relative;z-index:2;display:grid;grid-template-columns:110px 1fr;gap:.8rem;padding:1rem;height:100%;box-sizing:border-box;">
+                    <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4rem;">
+                        <div style="position:relative;">
+                            <img src="${avatar}" style="width:92px;height:92px;border-radius:12px;border:2px solid ${accent};object-fit:cover;box-shadow:0 0 18px ${accent}88;">
+                            <div style="position:absolute;bottom:-6px;left:50%;transform:translateX(-50%);background:${accent};color:#000;font-size:.65rem;font-weight:700;padding:.15rem .5rem;border-radius:6px;white-space:nowrap;">LV.${lvl}</div>
+                        </div>
+                        <div style="font-size:.6rem;letter-spacing:.15em;color:${accent};margin-top:.3rem;">OTAKU ID</div>
                     </div>
-                    <div style="position:absolute;bottom:.6rem;left:1rem;right:1rem;font-size:.7rem;font-style:italic;opacity:.8;">${quote}</div>
-                </div>`;
-            }
-            if (tpl === 'fan') {
-                return `<div style="${base}background:linear-gradient(135deg,#ff5f95,#a56bff);border:2px solid #fff;">
-                    <div style="display:flex;align-items:center;gap:.6rem;">
-                        <img src="${avatar}" style="width:60px;height:60px;border-radius:50%;border:2px solid #fff;object-fit:cover;">
-                        <div><div style="font-size:1rem;font-weight:700;">${name}</div><div style="font-size:.75rem;opacity:.9;">${anime}</div></div>
+                    <div style="display:flex;flex-direction:column;justify-content:space-between;min-width:0;">
+                        <div>
+                            <div style="font-size:1.25rem;font-weight:700;letter-spacing:.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${name}</div>
+                            <div style="font-size:.75rem;color:${accent};margin-top:.1rem;">${anime || 'Anime fan'}</div>
+                        </div>
+                        <div style="font-size:.72rem;opacity:.85;line-height:1.2;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;">${bio}</div>
+                        ${tpl === 'power' ? `
+                        <div style="font-size:.7rem;">
+                            <div style="display:flex;justify-content:space-between;"><span>PWR</span><span>${power}</span></div><div style="height:5px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden;"><div style="width:${power}%;height:100%;background:${accent};"></div></div>
+                            <div style="display:flex;justify-content:space-between;margin-top:.2rem;"><span>SPD</span><span>${speed}</span></div><div style="height:5px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden;"><div style="width:${speed}%;height:100%;background:#38bdf8;"></div></div>
+                            <div style="display:flex;justify-content:space-between;margin-top:.2rem;"><span>SKL</span><span>${skill}</span></div><div style="height:5px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden;"><div style="width:${skill}%;height:100%;background:#a56bff;"></div></div>
+                        </div>` : `
+                        <div style="font-size:.7rem;opacity:.75;">${'★'.repeat(Math.min(lvl,5))} <span style="opacity:.6;">${'☆'.repeat(Math.max(0,5-Math.min(lvl,5)))}</span></div>`}
+                        <div style="font-size:.68rem;font-style:italic;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">“${quote}”</div>
                     </div>
-                    <div style="margin-top:.6rem;font-size:.8rem;">${bio}</div>
-                    <div style="margin-top:.6rem;font-size:.75rem;">Niveau ${lvl}</div>
-                    <div style="position:absolute;bottom:.6rem;left:1rem;right:1rem;font-size:.7rem;font-style:italic;opacity:.85;">${quote}</div>
-                </div>`;
-            }
-            if (tpl === 'scene') {
-                return `<div style="${base}background:linear-gradient(180deg,rgba(0,0,0,.2),rgba(0,0,0,.8)), url('${avatar}') center/cover;border:2px solid #ffb23f;">
-                    <div style="position:absolute;bottom:1rem;left:1rem;right:1rem;">
-                        <div style="font-size:1.1rem;font-weight:700;">${name}</div>
-                        <div style="font-size:.8rem;color:#ffb23f;">${anime} • Lv.${lvl}</div>
-                        <div style="font-size:.75rem;margin-top:.3rem;">${bio}</div>
-                        <div style="font-size:.7rem;font-style:italic;margin-top:.3rem;opacity:.8;">${quote}</div>
-                    </div>
-                </div>`;
-            }
-            if (tpl === 'showcase') {
-                return `<div style="${base}background:#0b0f19;border:2px solid #ffb23f;">
-                    <div style="font-size:.7rem;color:#ffb23f;margin-bottom:.4rem;">#OTAKU-${lvl}</div>
-                    <div style="text-align:center;"><img src="${avatar}" style="width:120px;height:120px;border-radius:8px;border:1px solid #ffb23f;object-fit:cover;"></div>
-                    <div style="text-align:center;margin-top:.5rem;font-size:1rem;font-weight:700;">${name}</div>
-                    <div style="text-align:center;font-size:.75rem;color:#aaa;">${anime}</div>
-                    <div style="text-align:center;font-size:.7rem;margin-top:.4rem;">Niveau ${lvl}</div>
-                    <div style="position:absolute;bottom:.6rem;left:1rem;right:1rem;font-size:.7rem;font-style:italic;opacity:.8;">${quote}</div>
-                </div>`;
-            }
-            // spotlight default
-            return `<div style="${base}background:linear-gradient(135deg,#1a1a2e,#0f3460);border:2px solid #a56bff;">
-                <div style="text-align:center;"><img src="${avatar}" style="width:100px;height:100px;border-radius:50%;border:3px solid #a56bff;object-fit:cover;"></div>
-                <div style="text-align:center;margin-top:.6rem;font-size:1.15rem;font-weight:700;">${name}</div>
-                <div style="text-align:center;font-size:.8rem;color:#a56bff;">${anime}</div>
-                <div style="text-align:center;font-size:.75rem;margin-top:.3rem;">Niveau ${lvl}</div>
-                <div style="margin-top:.6rem;font-size:.75rem;opacity:.85;">${bio}</div>
-                <div style="position:absolute;bottom:.6rem;left:1rem;right:1rem;font-size:.7rem;font-style:italic;opacity:.8;">${quote}</div>
+                </div>
+                <!-- corner marks -->
+                <div style="position:absolute;top:6px;right:8px;font-size:.55rem;letter-spacing:.2em;color:${accent};opacity:.7;">NEO OTAKUS</div>
+                <div style="position:absolute;bottom:6px;right:8px;font-size:.5rem;opacity:.5;">#${lvl.toString().padStart(3,'0')}</div>
             </div>`;
         }
 
