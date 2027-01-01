@@ -6282,7 +6282,8 @@
             setChatHeader({
                 avatar: user.avatar,
                 name: user.display_name || user.username,
-                sub: `@${user.username} • ${online ? 'En ligne' : 'Hors ligne'}`
+                sub: `@${user.username} • ${online ? 'En ligne' : 'Hors ligne'}`,
+                actions: `<button class="btn-small" onclick="viewProfile(${userId})"><i class="fas fa-user"></i> Profil</button>`
             });
             document.getElementById('chatSidebar').classList.remove('show');
             seenChatMessages = new Set();
@@ -6386,7 +6387,7 @@
             div.dataset.id = msg.id;
             div.dataset.scope = chatKind;
             let inner = '';
-            if (isRoom && !isMine) inner += `<div class="chat-msg-author">${escapeChatHtml(msg.display_name || msg.username || 'Otaku')}</div>`;
+            if (isRoom && !isMine) inner += `<div class="chat-msg-author" style="cursor:pointer;" onclick="viewProfile(${senderId})">${escapeChatHtml(msg.display_name || msg.username || 'Otaku')}</div>`;
             if (type === 'image' && url) {
                 inner += `<img class="chat-msg-media" src="${escapeChatHtml(url)}" alt="Photo partagée" title="Cliquer pour agrandir" onclick="window.open(this.src, '_blank')">`;
             } else if (type === 'video' && url) {
