@@ -5,6 +5,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Neo Otakus - La Communauté Anime Ultime</title>
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#ff5f95">
+    <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="description" content="Neo Otakus - Plateforme communautaire anime avec animations 3D, vidéos et réseau social pour fans d'anime">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3711,6 +3714,8 @@
                 <div class="hero-actions">
                     <button class="btn-hero btn-hero-primary" onclick="showPage('feed')"><i class="fas fa-rocket"></i> Explorer</button>
                     <button class="btn-hero btn-hero-secondary" onclick="openModal('register')"><i class="fas fa-user-plus"></i> Rejoindre</button>
+                    <button class="btn-hero btn-hero-secondary" id="installAppBtn" style="display:none;" onclick="installApp()"><i class="fas fa-download"></i> Installer l'app</button>
+                    <a class="btn-hero btn-hero-secondary" href="/assets/neo-otakus.apk" download><i class="fab fa-android"></i> APK Android</a>
                 </div>
             </div>
             <div class="hero-art">
@@ -4256,6 +4261,20 @@
             a: 1
         }];
 
+        // ========== PWA INSTALL ==========
+        let deferredInstallPrompt = null;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+            const btn = document.getElementById('installAppBtn');
+            if (btn) btn.style.display = '';
+        });
+        function installApp() {
+            if (!deferredInstallPrompt) return;
+            deferredInstallPrompt.prompt();
+            deferredInstallPrompt.userChoice.then(() => { deferredInstallPrompt = null; const btn = document.getElementById('installAppBtn'); if (btn) btn.style.display = 'none'; });
+        }
+
         // ========== INIT ==========
         document.addEventListener('DOMContentLoaded', init);
 
@@ -4263,6 +4282,7 @@
             initPetals();
             initThreeJS();
             connectSocket();
+            if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
             if (token) loadUser();
             loadHeroCarousel();
             loadStats();
