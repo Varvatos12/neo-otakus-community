@@ -6966,7 +6966,7 @@
                 const cardEl = document.getElementById('profileOtakuCard');
                 if (cardEl) {
                     try {
-                        const cr = await fetch(`/api/cards/${user.username}`);
+                        const cr = await fetch(`/api/cards/${user.username}`, { headers: token ? { 'Authorization': `Bearer ${token}` } : {} });
                         const cd = await cr.json();
                         if (cd.card) cardEl.innerHTML = renderOtakuCardHtml(cd.card);
                         else cardEl.innerHTML = '<p style="color:var(--text-secondary);font-size:.85rem;">Aucune carte.</p>';
