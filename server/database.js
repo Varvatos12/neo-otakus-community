@@ -243,6 +243,7 @@ ensureColumn('messages', 'message_type', "TEXT DEFAULT 'text'");
 ensureColumn('messages', 'media_url', "TEXT DEFAULT ''");
 ensureColumn('chat_room_members', 'last_read_message_id', 'INTEGER DEFAULT 0');
 ensureColumn('users', 'preferences', "TEXT DEFAULT '{}'");
+ensureColumn('users', 'is_blocked', 'INTEGER DEFAULT 0');
 
 // Seed default admin
 const adminExists = db.prepare('SELECT id FROM users WHERE username = ?').get('AdminOtaku');

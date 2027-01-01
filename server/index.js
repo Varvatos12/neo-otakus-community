@@ -64,7 +64,10 @@ function auth(req, res, next) {
     const token = authHeader.split(' ')[1];
     if (!token) return res.status(401).json({ error: 'Token requis' });
     try {
-        req.user = jwt.verify(token, JWT_SECRET);
+        const decoded = jwt.verify(token, JWT_SECRET);
+        const dbUser = db.prepare('SELECT id, username, role, is_blocked FROM users WHERE id = ?').get(decoded.id);
+        if (!dbUser || dbUser.is_blocked) return res.status(403).json({ error: 'Compte bloqué' });
+        req.user = { ...decoded, role: dbUser.role };
         next();
     } catch (e) { res.status(401).json({ error: 'Token invalide' }); }
 }
@@ -106,6 +109,7 @@ app.post('/api/auth/login', (req, res) => {
     const { username, password } = req.body;
     const user = db.prepare('SELECT * FROM users WHERE username = ? OR email = ?').get(username, username);
     if (!user || !bcrypt.compareSync(password, user.password)) return res.status(401).json({ error: 'Identifiants incorrects' });
+    if (user.is_blocked) return res.status(403).json({ error: 'Compte bloqué' });
     db.prepare('UPDATE users SET last_seen = CURRENT_TIMESTAMP WHERE id = ?').run(user.id);
     const token = jwt.sign({ id: user.id, username: user.username, role: user.role }, JWT_SECRET, { expiresIn: '7d' });
     res.json({ user: { id: user.id, username: user.username, email: user.email, display_name: user.display_name, avatar: user.avatar, bio: user.bio, role: user.role, xp: user.xp, level: user.level, preferences: parsePreferences(user.preferences) }, token });
@@ -828,7 +832,7 @@ app.get('/api/users/:id/level', (req, res) => {
 // ============ ADMIN ============
 app.get('/api/admin/users', auth, (req, res) => {
     if (req.user.role !== 'admin') return res.status(403).json({ error: 'Accès réservé admin' });
-    const users = db.prepare('SELECT id, username, email, display_name, role, xp, level, created_at FROM users ORDER BY created_at DESC').all();
+    const users = db.prepare('SELECT id, username, email, display_name, role, xp, level, created_at, is_blocked FROM users ORDER BY created_at DESC').all();
     res.json(users);
 });
 
@@ -925,6 +929,41 @@ app.get('/api/notifications', auth, (req, res) => {
 
 app.post('/api/notifications/read', auth, (req, res) => {
     db.prepare('UPDATE notifications SET is_read = 1 WHERE user_id = ?').run(req.user.id);
+    res.json({ success: true });
+});
+
+// ============ ADMIN (blocage & suppression) ============
+app.put('/api/admin/users/:id/block', auth, (req, res) => {
+    if (req.user.role !== 'admin') return res.status(403).json({ error: 'Accès réservé admin' });
+    if (Number(req.params.id) === req.user.id) return res.status(400).json({ error: 'Impossible de te bloquer toi-même' });
+    const user = db.prepare('SELECT is_blocked FROM users WHERE id = ?').get(req.params.id);
+    if (!user) return res.status(404).json({ error: 'Utilisateur introuvable' });
+    const newVal = user.is_blocked ? 0 : 1;
+    db.prepare('UPDATE users SET is_blocked = ? WHERE id = ?').run(newVal, req.params.id);
+    res.json({ success: true, blocked: !!newVal });
+});
+
+app.get('/api/admin/comments', auth, (req, res) => {
+    if (req.user.role !== 'admin') return res.status(403).json({ error: 'Accès réservé admin' });
+    const comments = db.prepare('SELECT c.*, u.username, p.title AS post_title FROM comments c JOIN users u ON u.id = c.user_id JOIN posts p ON p.id = c.post_id ORDER BY c.created_at DESC LIMIT 100').all();
+    res.json(comments);
+});
+
+app.delete('/api/admin/comments/:id', auth, (req, res) => {
+    if (req.user.role !== 'admin') return res.status(403).json({ error: 'Accès réservé admin' });
+    const c = db.prepare('SELECT post_id FROM comments WHERE id = ?').get(req.params.id);
+    db.prepare('DELETE FROM comments WHERE id = ?').run(req.params.id);
+    if (c) {
+        const count = db.prepare('SELECT COUNT(*) as count FROM comments WHERE post_id = ?').get(c.post_id).count;
+        db.prepare('UPDATE posts SET comments_count = ? WHERE id = ?').run(count, c.post_id);
+    }
+    res.json({ success: true });
+});
+
+app.delete('/api/admin/orders/:id', auth, (req, res) => {
+    if (req.user.role !== 'admin') return res.status(403).json({ error: 'Accès réservé admin' });
+    db.prepare('DELETE FROM order_items WHERE order_id = ?').run(req.params.id);
+    db.prepare('DELETE FROM orders WHERE id = ?').run(req.params.id);
     res.json({ success: true });
 });
 

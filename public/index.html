@@ -3943,6 +3943,7 @@
                     <nav class="account-menu">
                         <button class="account-tab active" data-tab="users" onclick="switchAdminTab('users')"><i class="fas fa-users"></i> Utilisateurs</button>
                         <button class="account-tab" data-tab="posts" onclick="switchAdminTab('posts')"><i class="fas fa-newspaper"></i> Publications</button>
+                        <button class="account-tab" data-tab="comments" onclick="switchAdminTab('comments')"><i class="fas fa-comment"></i> Commentaires</button>
                         <button class="account-tab" data-tab="products" onclick="switchAdminTab('products')"><i class="fas fa-store"></i> Produits</button>
                         <button class="account-tab" data-tab="orders" onclick="switchAdminTab('orders')"><i class="fas fa-receipt"></i> Commandes</button>
                         <button class="account-tab" data-tab="rooms" onclick="switchAdminTab('rooms')"><i class="fas fa-comments"></i> Salons</button>
@@ -3956,6 +3957,10 @@
                     <section class="account-card account-section" id="adminTab-posts" style="display:none;">
                         <h3><i class="fas fa-newspaper"></i> Publications</h3>
                         <div id="adminPostsList"></div>
+                    </section>
+                    <section class="account-card account-section" id="adminTab-comments" style="display:none;">
+                        <h3><i class="fas fa-comment"></i> Commentaires</h3>
+                        <div id="adminCommentsList"></div>
                     </section>
                     <section class="account-card account-section" id="adminTab-products" style="display:none;">
                         <h3><i class="fas fa-store"></i> Produits</h3>
@@ -4564,7 +4569,11 @@
                             <td>${escapeChatHtml(u.email)}</td>
                             <td>${escapeChatHtml(u.role)}</td>
                             <td>${u.xp}</td>
-                            <td><button class="btn-neon" style="padding:0.25rem 0.5rem;font-size:0.75rem;" onclick="toggleUserRole(${u.id}, '${u.role === 'admin' ? 'member' : 'admin'}')">${u.role === 'admin' ? 'Rétrograder' : 'Promouvoir'}</button> <button class="btn-neon" style="padding:0.25rem 0.5rem;font-size:0.75rem;color:var(--neon-pink);" onclick="deleteAdminUser(${u.id})"><i class="fas fa-trash"></i></button></td>
+                            <td>
+                                <button class="btn-neon" style="padding:0.25rem 0.5rem;font-size:0.75rem;" onclick="toggleUserRole(${u.id}, '${u.role === 'admin' ? 'member' : 'admin'}')">${u.role === 'admin' ? 'Rétrograder' : 'Promouvoir'}</button>
+                                <button class="btn-neon" style="padding:0.25rem 0.5rem;font-size:0.75rem;" onclick="toggleBlockUser(${u.id}, ${u.is_blocked ? 1 : 0})">${u.is_blocked ? 'Débloquer' : 'Bloquer'}</button>
+                                <button class="btn-neon" style="padding:0.25rem 0.5rem;font-size:0.75rem;color:var(--neon-pink);" onclick="deleteAdminUser(${u.id})"><i class="fas fa-trash"></i></button>
+                            </td>
                         </tr>`).join('')}</tbody>
                 </table>`;
             } catch (e) { box.innerHTML = '<div class="chat-empty">Erreur.</div>'; }
@@ -4664,9 +4673,12 @@
                 if (!res.ok) { box.innerHTML = '<div class="chat-empty">Accès refusé.</div>'; return; }
                 const orders = await res.json();
                 box.innerHTML = orders.map(o => `
-                    <div class="chat-user" style="flex-direction:column;align-items:flex-start;gap:0.25rem;">
-                        <span><strong>#${o.id}</strong> — ${escapeChatHtml(o.username)} — ${o.total.toFixed(2)}€ — ${escapeChatHtml(o.status)}</span>
-                        <span style="font-size:0.8rem;color:var(--text-secondary);">${(o.items||[]).map(i => escapeChatHtml(i.name)+' x'+i.quantity).join(', ')}</span>
+                    <div class="chat-user" style="justify-content:space-between;">
+                        <div style="flex:1;">
+                            <strong>#${o.id}</strong> — ${escapeChatHtml(o.username)} — ${o.total.toFixed(2)}€ — ${escapeChatHtml(o.status)}
+                            <div style="font-size:0.8rem;color:var(--text-secondary);">${(o.items||[]).map(i => escapeChatHtml(i.name)+' x'+i.quantity).join(', ')}</div>
+                        </div>
+                        <button class="btn-neon" style="padding:0.25rem 0.5rem;font-size:0.75rem;color:var(--neon-pink);" onclick="deleteAdminOrder(${o.id})"><i class="fas fa-trash"></i></button>
                     </div>`).join('') || '<div class="chat-empty">Aucune commande.</div>';
             } catch (e) { box.innerHTML = '<div class="chat-empty">Erreur.</div>'; }
         }
@@ -4756,6 +4768,47 @@
                         </div>
                     </div>`).join('');
             } catch (e) { box.innerHTML = '<div class="chat-empty">Erreur.</div>'; }
+        }
+
+        async function toggleBlockUser(id, currentlyBlocked) {
+            try {
+                const res = await fetch(`/api/admin/users/${id}/block`, { method: 'PUT', headers: { 'Authorization': `Bearer ${token}` } });
+                if (res.ok) { showNotification(currentlyBlocked ? 'Utilisateur débloqué' : 'Utilisateur bloqué', 'success'); loadAdminUsers(); }
+                else { const d = await res.json(); showNotification(d.error || 'Erreur', 'error'); }
+            } catch (e) { showNotification('Erreur', 'error'); }
+        }
+
+        async function loadAdminComments() {
+            const box = document.getElementById('adminCommentsList');
+            if (!box) return;
+            try {
+                const res = await fetch('/api/admin/comments', { headers: { 'Authorization': `Bearer ${token}` } });
+                if (!res.ok) { box.innerHTML = '<div class="chat-empty">Accès refusé.</div>'; return; }
+                const comments = await res.json();
+                box.innerHTML = comments.map(c => `
+                    <div class="chat-user" style="justify-content:space-between;">
+                        <span>${escapeChatHtml(c.username)} — ${escapeChatHtml(c.content)} <span style="font-size:0.75rem;color:var(--text-secondary);">(${escapeChatHtml(c.post_title)})</span></span>
+                        <button class="btn-neon" style="padding:0.25rem 0.5rem;font-size:0.75rem;color:var(--neon-pink);" onclick="deleteAdminComment(${c.id})"><i class="fas fa-trash"></i></button>
+                    </div>`).join('') || '<div class="chat-empty">Aucun commentaire.</div>';
+            } catch (e) { box.innerHTML = '<div class="chat-empty">Erreur.</div>'; }
+        }
+
+        async function deleteAdminComment(id) {
+            if (!confirm('Supprimer ce commentaire ?')) return;
+            try {
+                const res = await fetch(`/api/admin/comments/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` } });
+                if (res.ok) { showNotification('Commentaire supprimé', 'success'); loadAdminComments(); }
+                else { const d = await res.json(); showNotification(d.error || 'Erreur', 'error'); }
+            } catch (e) { showNotification('Erreur', 'error'); }
+        }
+
+        async function deleteAdminOrder(id) {
+            if (!confirm('Supprimer cette commande ?')) return;
+            try {
+                const res = await fetch(`/api/admin/orders/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` } });
+                if (res.ok) { showNotification('Commande supprimée', 'success'); loadAdminOrders(); }
+                else { const d = await res.json(); showNotification(d.error || 'Erreur', 'error'); }
+            } catch (e) { showNotification('Erreur', 'error'); }
         }
 
         function openAccountPanel() {
@@ -5118,6 +5171,7 @@
                 if (!currentUser || currentUser.role !== 'admin') { showNotification('Accès réservé admin', 'error'); showPage('feed'); return; }
                 loadAdminUsers();
                 loadAdminPosts();
+                loadAdminComments();
                 loadAdminProducts();
                 loadAdminOrders();
                 loadAdminRooms();
