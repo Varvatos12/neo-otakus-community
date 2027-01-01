@@ -9,6 +9,13 @@ const http = require('http');
 const { Server } = require('socket.io');
 const db = require('./database');
 
+function createNotification(userId, actorId, type, message, postId = null) {
+    if (!userId || userId === actorId) return;
+    try {
+        db.prepare('INSERT INTO notifications (user_id, actor_id, type, post_id, message) VALUES (?, ?, ?, ?, ?)').run(userId, actorId || null, type, postId, message);
+    } catch (e) {}
+}
+
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: '*', methods: ['GET', 'POST'] } });
@@ -197,7 +204,8 @@ app.put('/api/account/password', auth, (req, res) => {
 app.post('/api/users/:id/follow', auth, (req, res) => {
     if (req.params.id == req.user.id) return res.status(400).json({ error: 'Tu ne peux pas te suivre toi-même' });
     try {
-        db.prepare('INSERT OR IGNORE INTO follows (follower_id, following_id) VALUES (?, ?)').run(req.user.id, req.params.id);
+        const r = db.prepare('INSERT OR IGNORE INTO follows (follower_id, following_id) VALUES (?, ?)').run(req.user.id, req.params.id);
+        if (r.changes > 0) createNotification(Number(req.params.id), req.user.id, 'follow', `${req.user.display_name || req.user.username} te suit maintenant`);
         res.json({ success: true });
     } catch { res.status(400).json({ error: 'Erreur' }); }
 });
@@ -275,6 +283,8 @@ app.post('/api/posts/:id/like', auth, (req, res) => {
         if (result.changes > 0) {
             db.prepare('UPDATE posts SET likes_count = likes_count + 1 WHERE id = ?').run(req.params.id);
             db.prepare('UPDATE users SET xp = xp + 1 WHERE id = ?').run(req.user.id);
+            const post = db.prepare('SELECT user_id FROM posts WHERE id = ?').get(req.params.id);
+            if (post) createNotification(post.user_id, req.user.id, 'like', `${req.user.display_name || req.user.username} a aimé ta publication`, req.params.id);
         }
         const row = db.prepare('SELECT likes_count FROM posts WHERE id = ?').get(req.params.id);
         res.json({ likes: row ? row.likes_count : 0 });
@@ -315,6 +325,8 @@ app.post('/api/posts/:id/comments', auth, (req, res) => {
     const comment = db.prepare('SELECT c.*, u.username, u.display_name, u.avatar FROM comments c JOIN users u ON u.id = c.user_id WHERE c.id = ?').get(result.lastInsertRowid);
 
     db.prepare('UPDATE users SET xp = xp + 2 WHERE id = ?').run(req.user.id);
+    const postOwner = db.prepare('SELECT user_id FROM posts WHERE id = ?').get(req.params.id);
+    if (postOwner) createNotification(postOwner.user_id, req.user.id, 'comment', `${req.user.display_name || req.user.username} a commenté ta publication`, req.params.id);
     io.emit('new-comment', { postId: req.params.id, comment });
     res.status(201).json(comment);
 });
@@ -883,6 +895,36 @@ app.get('/api/admin/rooms', auth, (req, res) => {
 app.delete('/api/admin/rooms/:id', auth, (req, res) => {
     if (req.user.role !== 'admin') return res.status(403).json({ error: 'Accès réservé admin' });
     db.prepare('DELETE FROM chat_rooms WHERE id = ?').run(req.params.id);
+    res.json({ success: true });
+});
+
+// ============ FAVORIS & NOTIFICATIONS ============
+app.post('/api/posts/:id/favorite', auth, (req, res) => {
+    const post = db.prepare('SELECT * FROM posts WHERE id = ?').get(req.params.id);
+    if (!post) return res.status(404).json({ error: 'Publication introuvable' });
+    const existing = db.prepare('SELECT id FROM favorites WHERE user_id = ? AND post_id = ?').get(req.user.id, req.params.id);
+    if (existing) {
+        db.prepare('DELETE FROM favorites WHERE user_id = ? AND post_id = ?').run(req.user.id, req.params.id);
+        res.json({ favorited: false });
+    } else {
+        db.prepare('INSERT INTO favorites (user_id, post_id) VALUES (?, ?)').run(req.user.id, req.params.id);
+        res.json({ favorited: true });
+    }
+});
+
+app.get('/api/favorites', auth, (req, res) => {
+    const favs = db.prepare('SELECT p.*, u.username, u.display_name, u.avatar FROM favorites f JOIN posts p ON p.id = f.post_id JOIN users u ON u.id = p.user_id WHERE f.user_id = ? ORDER BY f.created_at DESC').all(req.user.id);
+    res.json(favs);
+});
+
+app.get('/api/notifications', auth, (req, res) => {
+    const notifs = db.prepare('SELECT n.*, u.username AS actor_username, u.display_name AS actor_name, u.avatar AS actor_avatar FROM notifications n LEFT JOIN users u ON u.id = n.actor_id WHERE n.user_id = ? ORDER BY n.created_at DESC LIMIT 50').all(req.user.id);
+    const unread = db.prepare('SELECT COUNT(*) as c FROM notifications WHERE user_id = ? AND is_read = 0').get(req.user.id).c;
+    res.json({ notifications: notifs, unread });
+});
+
+app.post('/api/notifications/read', auth, (req, res) => {
+    db.prepare('UPDATE notifications SET is_read = 1 WHERE user_id = ?').run(req.user.id);
     res.json({ success: true });
 });
 

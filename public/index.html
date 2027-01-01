@@ -3683,6 +3683,7 @@
             <a onclick="showPage('games')"><i class="fas fa-gamepad"></i> Jeux</a>
             <a onclick="showPage('music')"><i class="fas fa-music"></i> Musique</a>
             <a onclick="showPage('chat')"><i class="fas fa-comment"></i> Chat<span class="nav-badge" id="navChatBadge" style="display:none">0</span></a>
+            <a onclick="showPage('favorites')"><i class="fas fa-bookmark"></i> Favoris</a>
             <a id="navAdminLink" style="display:none;" onclick="showPage('admin')"><i class="fas fa-shield-alt"></i> Admin</a>
         </div>
         <div class="nav-actions">
@@ -3695,6 +3696,10 @@
                 <button class="btn-neon btn-neon-green" onclick="openModal('register')" title="Créer un compte" aria-label="Créer un compte"><i class="fas fa-user-plus"></i><span class="btn-label"> Inscription</span></button>
             </div>
             <div id="userMenu" style="display:none;align-items:center;gap:0.6rem;">
+                <button class="btn-neon" onclick="showPage('notifications')" title="Notifications" aria-label="Notifications" style="padding:0.35rem 0.7rem;font-size:0.75rem;position:relative;">
+                    <i class="fas fa-bell"></i>
+                    <span class="nav-badge" id="notifBadge" style="display:none;position:absolute;top:-4px;right:-4px;">0</span>
+                </button>
                 <span id="userLevelBadge" style="font-size:0.75rem;color:var(--neon-yellow);font-weight:700;"></span>
                 <img id="navAvatar" class="user-avatar-nav" onclick="showProfile()" src="" alt="Avatar" title="Mon profil">
                 <button class="btn-neon" onclick="openAccountPanel()" title="Mon compte" aria-label="Mon compte" style="padding:0.35rem 0.7rem;font-size:0.75rem;"><i class="fas fa-cog"></i></button>
@@ -3978,6 +3983,18 @@
             </div>
         </div>
 
+        <!-- PAGE: NOTIFICATIONS -->
+        <div class="page-tab" id="page-notifications">
+            <h2 class="section-title"><i class="fas fa-bell"></i> Notifications<span class="jp-sub">通知</span></h2>
+            <div id="notificationsList"></div>
+        </div>
+
+        <!-- PAGE: FAVORITES -->
+        <div class="page-tab" id="page-favorites">
+            <h2 class="section-title"><i class="fas fa-bookmark"></i> Mes Favoris<span class="jp-sub">お気に入り</span></h2>
+            <div class="posts-container" id="favoritesContainer"></div>
+        </div>
+
         <!-- PAGE: PROFILE -->
         <div class="page-tab" id="page-profile">
             <div class="profile-banner" id="profileBanner"></div>
@@ -4133,6 +4150,7 @@
         let currentUser = null;
         let token = localStorage.getItem('token') || null;
         let posts = [];
+        let favoritePostIds = new Set();
         let products = [];
         let cart = [];
         let musicTracks = [];
@@ -4677,6 +4695,69 @@
             } catch (e) { showNotification('Erreur', 'error'); }
         }
 
+        async function loadNotifications() {
+            const box = document.getElementById('notificationsList');
+            if (!box) return;
+            if (!currentUser) { box.innerHTML = '<div class="chat-empty">Connecte-toi pour voir tes notifications.</div>'; return; }
+            try {
+                const res = await fetch('/api/notifications', { headers: { 'Authorization': `Bearer ${token}` } });
+                if (!res.ok) { box.innerHTML = '<div class="chat-empty">Erreur.</div>'; return; }
+                const data = await res.json();
+                const list = data.notifications || [];
+                box.innerHTML = list.length ? list.map(n => `
+                    <div class="chat-user" style="align-items:flex-start;gap:0.6rem;">
+                        <img src="${n.actor_avatar || 'https://api.dicebear.com/7.x/bottts/svg?seed=default'}" style="width:36px;height:36px;border-radius:50%;">
+                        <div style="flex:1;">
+                            <div>${escapeChatHtml(n.message)}</div>
+                            <div style="font-size:0.75rem;color:var(--text-secondary);">${formatDate(n.created_at)}</div>
+                        </div>
+                        ${n.is_read ? '' : '<span class="chat-unread">Nouveau</span>'}
+                    </div>`).join('') : '<div class="chat-empty">Aucune notification.</div>';
+                await fetch('/api/notifications/read', { method: 'POST', headers: { 'Authorization': `Bearer ${token}` } });
+                updateNotifBadge(0);
+            } catch (e) { box.innerHTML = '<div class="chat-empty">Erreur.</div>'; }
+        }
+
+        async function updateNotifBadge(force) {
+            if (!currentUser) return;
+            if (typeof force === 'number') {
+                const badge = document.getElementById('notifBadge');
+                if (!badge) return;
+                if (force > 0) { badge.style.display = 'inline-block'; badge.textContent = force > 99 ? '99+' : force; }
+                else badge.style.display = 'none';
+                return;
+            }
+            try {
+                const res = await fetch('/api/notifications', { headers: { 'Authorization': `Bearer ${token}` } });
+                if (!res.ok) return;
+                const data = await res.json();
+                const badge = document.getElementById('notifBadge');
+                if (!badge) return;
+                if (data.unread > 0) { badge.style.display = 'inline-block'; badge.textContent = data.unread > 99 ? '99+' : data.unread; }
+                else badge.style.display = 'none';
+            } catch (e) {}
+        }
+
+        async function loadFavoritesPage() {
+            const box = document.getElementById('favoritesContainer');
+            if (!box) return;
+            if (!currentUser) { box.innerHTML = '<div class="chat-empty">Connecte-toi pour voir tes favoris.</div>'; return; }
+            try {
+                const res = await fetch('/api/favorites', { headers: { 'Authorization': `Bearer ${token}` } });
+                if (!res.ok) { box.innerHTML = '<div class="chat-empty">Erreur.</div>'; return; }
+                const favs = await res.json();
+                if (!favs.length) { box.innerHTML = '<div class="chat-empty">Aucun favori.</div>'; return; }
+                box.innerHTML = favs.map(p => `
+                    <div class="post-card">
+                        <h3 class="post-title">${p.title}</h3>
+                        <div class="post-content">${p.content || ''}</div>
+                        <div class="post-actions">
+                            <button class="post-action" onclick="viewProfile(${p.user_id})"><i class="fas fa-user"></i> ${escapeChatHtml(p.display_name || p.username)}</button>
+                        </div>
+                    </div>`).join('');
+            } catch (e) { box.innerHTML = '<div class="chat-empty">Erreur.</div>'; }
+        }
+
         function openAccountPanel() {
             if (!currentUser) return openModal('login');
             showPage('account');
@@ -4837,6 +4918,10 @@
                 if (socket) socket.emit('join', currentUser.id);
                 loadConversations();
                 loadRooms();
+                loadFavorites();
+                updateNotifBadge();
+                if (window._notifInterval) clearInterval(window._notifInterval);
+                window._notifInterval = setInterval(updateNotifBadge, 30000);
             } catch (e) {
                 console.error(e);
             }
@@ -5040,6 +5125,8 @@
             }
             if (page === 'profile' && currentUser) showProfile();
             if (page === 'music') loadMusic('all');
+            if (page === 'notifications') loadNotifications();
+            if (page === 'favorites') loadFavoritesPage();
         }
 
         // ========== STATS ==========
@@ -5172,6 +5259,7 @@
                             <i class="fas fa-comment"></i><span>${p.comments_count || 0}</span>
                         </button>
                         <button class="post-action" onclick="sharePost(${p.id})"><i class="fas fa-retweet"></i> Partager</button>
+                        ${currentUser ? `<button class="post-action ${favoritePostIds.has(p.id) ? 'liked' : ''}" onclick="toggleFavorite(${p.id})" title="Favori"><i class="fas fa-bookmark"></i></button>` : ''}
                         ${currentUser && (currentUser.id === p.user_id || currentUser.role === 'admin') ? `<button class="post-action" onclick="deletePost(${p.id})" style="color:var(--neon-pink);"><i class="fas fa-trash"></i></button>` : ''}
                     </div>
                     <div class="comments-section" id="comments-${p.id}">
@@ -5261,6 +5349,26 @@
                 const btn = countEl ? countEl.closest('.post-action') : null;
                 if (btn) btn.classList.toggle('liked', !wasLiked);
             } catch(e) { showNotification('Erreur', 'error'); }
+        }
+
+        async function loadFavorites() {
+            if (!currentUser) { favoritePostIds = new Set(); return; }
+            try {
+                const res = await fetch('/api/favorites', { headers: { 'Authorization': `Bearer ${token}` } });
+                if (!res.ok) return;
+                const favs = await res.json();
+                favoritePostIds = new Set(favs.map(p => p.id));
+            } catch (e) {}
+        }
+
+        async function toggleFavorite(postId) {
+            if (!currentUser) return openModal('login');
+            try {
+                const res = await fetch(`/api/posts/${postId}/favorite`, { method: 'POST', headers: { 'Authorization': `Bearer ${token}` } });
+                const data = await res.json();
+                if (data.favorited) favoritePostIds.add(postId); else favoritePostIds.delete(postId);
+                document.querySelectorAll(`.post-action[onclick="toggleFavorite(${postId})"]`).forEach(b => b.classList.toggle('liked', data.favorited));
+            } catch (e) { showNotification('Erreur', 'error'); }
         }
 
         async function toggleComments(postId) {
