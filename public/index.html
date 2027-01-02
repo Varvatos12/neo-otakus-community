@@ -4957,6 +4957,10 @@
         async function loadOtakuCardForm() {
             const nameEl = document.getElementById('cardName');
             if (!nameEl) return;
+            const dl = document.getElementById('animeSuggestions');
+            if (dl && !dl.children.length) {
+                dl.innerHTML = ['Naruto', 'One Piece', 'Demon Slayer', 'Jujutsu Kaisen', 'Attack on Titan', 'Solo Leveling', 'Dragon Ball', 'Bleach', 'My Hero Academia', 'Death Note', 'Tokyo Revengers', 'Tokyo Ghoul', 'Chainsaw Man', 'Spy x Family', 'Hunter x Hunter', 'Fairy Tail', 'Sword Art Online', 'Haikyuu', 'Fullmetal Alchemist', 'Vinland Saga', 'One Punch Man', 'Re:Zero', 'Black Clover', 'Dr. Stone'].map(a => `<option value="${a}">`).join('');
+            }
             let card = null, user = null;
             try {
                 const res = await fetch('/api/cards/me', { headers: { 'Authorization': `Bearer ${token}` } });
@@ -5033,6 +5037,51 @@
             } catch (e) { showNotification('Erreur réseau', 'error'); }
         }
 
+        function escHtml(s) {
+            return String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+        }
+
+        // Décors des animes favoris : kanji, couleurs et visuel local quand il existe.
+        const ANIME_THEMES = [
+            { key: ['naruto', 'boruto', 'shippuden'], kanji: '忍', accent: '#ff8a1f', accent2: '#ffd34d', img: '/assets/naruto.jpg' },
+            { key: ['solo leveling', 'solo levelling', 'sung jin'], kanji: '影', accent: '#38bdf8', accent2: '#818cf8', img: '/assets/sungjinwoo.jpg' },
+            { key: ['demon slayer', 'kimetsu'], kanji: '鬼', accent: '#22d3a5', accent2: '#0ea5e9' },
+            { key: ['one piece'], kanji: '海賊', accent: '#ff4d4d', accent2: '#ffb23f' },
+            { key: ['attack on titan', 'shingeki', 'l\'attaque des titans'], kanji: '壁', accent: '#b08968', accent2: '#e63946' },
+            { key: ['jujutsu'], kanji: '呪', accent: '#8b5cf6', accent2: '#22d3ee' },
+            { key: ['dragon ball', 'dragonball'], kanji: '龍', accent: '#ffb23f', accent2: '#ff6b35' },
+            { key: ['bleach'], kanji: '斬', accent: '#e5e7eb', accent2: '#38bdf8' },
+            { key: ['my hero', 'boku no hero', 'mha'], kanji: '正', accent: '#22c55e', accent2: '#facc15' },
+            { key: ['death note'], kanji: '死', accent: '#dc2626', accent2: '#f8fafc' },
+            { key: ['tokyo revengers'], kanji: '東京', accent: '#e11d48', accent2: '#f59e0b' },
+            { key: ['tokyo ghoul'], kanji: '喰', accent: '#ef4444', accent2: '#a3a3a3' },
+            { key: ['chainsaw'], kanji: '鋸', accent: '#f97316', accent2: '#fb7185' },
+            { key: ['spy x family', 'spy family'], kanji: '家族', accent: '#f472b6', accent2: '#facc15' },
+            { key: ['hunter x hunter', 'hunter\u00d7hunter', 'hxh'], kanji: '念', accent: '#10b981', accent2: '#facc15' },
+            { key: ['fairy tail'], kanji: '妖精', accent: '#f43f5e', accent2: '#fbbf24' },
+            { key: ['sword art online', 'sao'], kanji: '剣', accent: '#38bdf8', accent2: '#a78bfa' },
+            { key: ['haikyuu', 'haikyu'], kanji: '排球', accent: '#f59e0b', accent2: '#f97316' },
+            { key: ['fullmetal', 'alchemist'], kanji: '錬', accent: '#d97706', accent2: '#facc15' },
+            { key: ['vinland'], kanji: '海', accent: '#64748b', accent2: '#e2e8f0' },
+            { key: ['one punch'], kanji: '拳', accent: '#facc15', accent2: '#ef4444' },
+            { key: ['re:zero', 're zero'], kanji: '零', accent: '#818cf8', accent2: '#f472b6' },
+            { key: ['black clover'], kanji: '魔', accent: '#22c55e', accent2: '#111827' },
+            { key: ['dr stone', 'dr. stone'], kanji: '石', accent: '#22d3ee', accent2: '#84cc16' }
+        ];
+        function getAnimeTheme(raw) {
+            const name = (raw || '').trim();
+            if (!name) return null;
+            const norm = name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ');
+            for (const t of ANIME_THEMES) {
+                if (t.key.some(k => norm.includes(k.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')))) {
+                    return { name, kanji: t.kanji, accent: t.accent, accent2: t.accent2, img: t.img || '' };
+                }
+            }
+            let h = 0;
+            for (const ch of norm) h = (h * 31 + ch.charCodeAt(0)) % 360;
+            return { name, kanji: name.slice(0, 1).toUpperCase(), accent: `hsl(${h},90%,62%)`, accent2: `hsl(${(h + 45) % 360},90%,70%)`, img: '' };
+        }
+
         function renderOtakuCardHtml(c) {
             if (c && c.error) {
                 return `<div style="width:340px;height:210px;border-radius:16px;position:relative;overflow:hidden;color:#ff4d4d;font-family:'Rajdhani',sans-serif;box-shadow:0 14px 40px rgba(0,0,0,.55);border:2px solid #ff4d4d;background:#0a0a0a;display:flex;align-items:center;justify-content:center;text-align:center;padding:1rem;box-sizing:border-box;">
@@ -5050,10 +5099,22 @@
             const quote = c.quote || '';
             const lvl = c.level || 1;
             const tpl = c.template || 'spotlight';
-            const accent = tpl === 'power' ? '#ff5f95' : tpl === 'fan' ? '#a56bff' : tpl === 'scene' ? '#ffb23f' : tpl === 'showcase' ? '#00e5ff' : '#a56bff';
+            const an = getAnimeTheme(anime);
+            const accent = an ? an.accent : (tpl === 'power' ? '#ff5f95' : tpl === 'fan' ? '#a56bff' : tpl === 'scene' ? '#ffb23f' : tpl === 'showcase' ? '#00e5ff' : '#a56bff');
+            const accent2 = an ? an.accent2 : accent;
             const power = c.power || 0; const speed = c.speed || 0; const skill = c.skill || 0;
             const decor = `<div style="position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 18px,${accent}12 18px 19px),repeating-linear-gradient(90deg,transparent 0 18px,${accent}12 18px 19px);pointer-events:none;"></div><div style="position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,${accent}33 45%,transparent 60%);pointer-events:none;"></div>`;
-            const shell = (inner) => `<div style="width:340px;height:210px;border-radius:16px;position:relative;overflow:hidden;color:#fff;font-family:'Rajdhani',sans-serif;box-shadow:0 14px 40px rgba(0,0,0,.55),0 0 24px ${accent}55;border:1px solid ${accent}88;background:linear-gradient(135deg,#0a0a1f,#1a1a3e);">${decor}${inner}<div style="position:absolute;top:6px;right:8px;font-size:.55rem;letter-spacing:.2em;color:${accent};opacity:.7;">NEO OTAKUS</div></div>`;
+            // Décor de l'anime favori : visuel en fond (ou halo), kanji en filigrane, cadre et pastille du nom.
+            const animeArt = an ? `
+                <div style="position:absolute;inset:0;pointer-events:none;">
+                    ${an.img ? `<img src="${an.img}" alt="" style="position:absolute;top:0;right:0;width:62%;height:100%;object-fit:cover;object-position:center top;opacity:.55;-webkit-mask-image:linear-gradient(to left,#000 30%,transparent 100%);mask-image:linear-gradient(to left,#000 30%,transparent 100%);">` : `<div style="position:absolute;top:-40px;right:-30px;width:190px;height:190px;border-radius:50%;background:radial-gradient(circle,${accent}66,transparent 70%);"></div>`}
+                    <div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,10,31,.92) 0%,rgba(10,10,31,.72) 45%,rgba(10,10,31,.25) 100%);"></div>
+                    <div style="position:absolute;right:2px;bottom:-26px;font-size:118px;font-weight:900;line-height:1;color:${accent};opacity:.18;font-family:'Noto Sans JP','Hiragino Sans',sans-serif;transform:rotate(-6deg);">${escHtml(an.kanji)}</div>
+                    <div style="position:absolute;inset:5px;border-radius:11px;border:1px solid ${accent}55;pointer-events:none;"></div>
+                    <div style="position:absolute;left:0;top:0;width:26px;height:26px;border-top:3px solid ${accent};border-left:3px solid ${accent};border-radius:10px 0 0 0;"></div>
+                    <div style="position:absolute;right:0;bottom:0;width:26px;height:26px;border-bottom:3px solid ${accent};border-right:3px solid ${accent};border-radius:0 0 10px 0;"></div>
+                </div>` : '';
+            const shell = (inner) => `<div style="width:340px;height:210px;border-radius:16px;position:relative;overflow:hidden;color:#fff;font-family:'Rajdhani',sans-serif;box-shadow:0 14px 40px rgba(0,0,0,.55),0 0 24px ${accent}55;border:1px solid ${accent}88;background:linear-gradient(135deg,#0a0a1f,#1a1a3e);">${decor}${animeArt}${inner}<div style="position:absolute;top:6px;right:8px;z-index:3;font-size:.55rem;letter-spacing:.2em;color:${accent};opacity:.85;">NEO OTAKUS</div></div>`;
 
             let front = '';
             if (tpl === 'power') {
@@ -5088,6 +5149,7 @@
             } else if (tpl === 'scene') {
                 front = `<div style="width:340px;height:210px;border-radius:16px;position:relative;overflow:hidden;color:#fff;font-family:'Rajdhani',sans-serif;box-shadow:0 14px 40px rgba(0,0,0,.55),0 0 24px ${accent}55;border:1px solid ${accent}88;background:#000;">
                     <img src="${avatar}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.55) saturate(1.2);">
+                    ${an ? `<div style="position:absolute;inset:0;pointer-events:none;">${an.img ? `<img src="${an.img}" alt="" style="position:absolute;top:0;right:0;width:55%;height:100%;object-fit:cover;object-position:center top;opacity:.45;-webkit-mask-image:linear-gradient(to left,#000 20%,transparent 100%);mask-image:linear-gradient(to left,#000 20%,transparent 100%);">` : `<div style="position:absolute;top:-40px;right:-30px;width:190px;height:190px;border-radius:50%;background:radial-gradient(circle,${accent}66,transparent 70%);"></div>`}<div style="position:absolute;right:2px;bottom:-22px;font-size:110px;font-weight:900;line-height:1;color:${accent};opacity:.22;font-family:'Noto Sans JP','Hiragino Sans',sans-serif;transform:rotate(-6deg);">${escHtml(an.kanji)}</div><div style="position:absolute;inset:5px;border-radius:11px;border:1px solid ${accent}55;"></div></div>` : ''}
                     <div style="position:absolute;inset:0;background:linear-gradient(180deg,transparent 20%,rgba(0,0,0,.85) 100%);"></div>
                     <div style="position:absolute;bottom:0;left:0;right:0;padding:1rem;z-index:2;">
                         <div style="font-size:1.2rem;font-weight:700;">${name}</div>
@@ -5096,6 +5158,7 @@
                         <div style="font-size:.65rem;font-style:italic;opacity:.8;margin-top:.3rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">“${quote}”</div>
                     </div>
                     <div style="position:absolute;top:6px;right:8px;font-size:.55rem;letter-spacing:.2em;color:${accent};opacity:.8;z-index:2;">NEO OTAKUS</div>
+                    ${an ? `<div style="position:absolute;left:0;top:0;bottom:0;width:42%;z-index:1;pointer-events:none;">${an.img ? `<img src="${an.img}" alt="" style="width:100%;height:100%;object-fit:cover;object-position:center top;opacity:.4;-webkit-mask-image:linear-gradient(to right,#000 20%,transparent 100%);mask-image:linear-gradient(to right,#000 20%,transparent 100%);">` : `<div style="position:absolute;top:-30px;left:-30px;width:170px;height:170px;border-radius:50%;background:radial-gradient(circle,${accent}66,transparent 70%);"></div>`}<div style="position:absolute;left:2px;top:-22px;font-size:104px;font-weight:900;line-height:1;color:${accent};opacity:.24;font-family:'Noto Sans JP','Hiragino Sans',sans-serif;">${escHtml(an.kanji)}</div></div>` : ''}
                 </div>`;
             } else if (tpl === 'showcase') {
                 front = shell(`<div style="position:relative;z-index:2;padding:1rem;height:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4rem;text-align:center;">
@@ -5124,15 +5187,14 @@
 
             const back = `<div style="width:340px;height:210px;border-radius:16px;position:relative;overflow:hidden;color:#fff;font-family:'Rajdhani',sans-serif;box-shadow:0 14px 40px rgba(0,0,0,.55),0 0 24px ${accent}55;border:1px solid ${accent}88;background:linear-gradient(135deg,#0a0a1f,#1a1a3e);box-sizing:border-box;padding:1rem;">
                 ${decor}
+                ${an ? `<div style="position:absolute;inset:0;pointer-events:none;">${an.img ? `<img src="${an.img}" alt="" style="position:absolute;top:0;right:0;width:55%;height:100%;object-fit:cover;object-position:center top;opacity:.35;-webkit-mask-image:linear-gradient(to left,#000 25%,transparent 100%);mask-image:linear-gradient(to left,#000 25%,transparent 100%);">` : `<div style="position:absolute;top:-40px;right:-30px;width:190px;height:190px;border-radius:50%;background:radial-gradient(circle,${accent}66,transparent 70%);"></div>`}<div style="position:absolute;right:2px;bottom:-26px;font-size:118px;font-weight:900;line-height:1;color:${accent};opacity:.16;font-family:'Noto Sans JP','Hiragino Sans',sans-serif;transform:rotate(-6deg);">${escHtml(an.kanji)}</div><div style="position:absolute;inset:5px;border-radius:11px;border:1px solid ${accent}55;"></div></div>` : ''}
                 <div style="position:relative;z-index:2;display:flex;flex-direction:column;height:100%;justify-content:space-between;">
                     <div style="display:flex;justify-content:space-between;align-items:center;">
                         <div style="font-size:1rem;font-weight:700;letter-spacing:.12em;">NEO OTAKUS</div>
-                        <div style="width:52px;height:52px;border-radius:50%;border:2px solid #ff4d4d;display:flex;align-items:center;justify-content:center;font-size:.55rem;color:#ff4d4d;font-weight:700;text-align:center;line-height:1.1;background:rgba(255,77,77,.08);">NEO<br>OTAKU<br>SEAL</div>
+                        <div style="width:52px;height:52px;border-radius:50%;border:2px solid ${accent};display:flex;align-items:center;justify-content:center;font-size:.55rem;color:${accent};font-weight:700;text-align:center;line-height:1.1;background:${accent}14;">${an ? escHtml(an.kanji) : 'NEO<br>OTAKU<br>SEAL'}</div>
                     </div>
-                    <div style="display:flex;gap:.4rem;margin-bottom:.4rem;">
-                        <img src="/assets/naruto.jpg" style="width:34px;height:34px;border-radius:6px;object-fit:cover;opacity:.85;">
-                        <img src="/assets/sungjinwoo.jpg" style="width:34px;height:34px;border-radius:6px;object-fit:cover;opacity:.85;">
-                        <img src="/assets/hero-otaku.jpg" style="width:34px;height:34px;border-radius:6px;object-fit:cover;opacity:.85;">
+                    <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.4rem;">
+                        ${an ? `${an.img ? `<img src="${an.img}" alt="" style="width:46px;height:46px;border-radius:8px;object-fit:cover;object-position:center top;border:1px solid ${accent};opacity:.95;">` : `<div style="width:46px;height:46px;border-radius:8px;border:1px solid ${accent};display:flex;align-items:center;justify-content:center;font-size:1.3rem;color:${accent};background:${accent}1f;font-family:'Noto Sans JP',sans-serif;">${escHtml(an.kanji)}</div>`}<div style="min-width:0;"><div style="font-size:.55rem;letter-spacing:.18em;color:${accent};">ANIME FAVORI</div><div style="font-size:.95rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px;">${escHtml(an.name)}</div></div>` : `<div style="font-size:.7rem;opacity:.6;">Aucun anime favori renseigné</div>`}
                     </div>
                     <div style="font-size:.72rem;line-height:1.5;">
                         <div><b>Nom:</b> ${name}</div>
@@ -5495,7 +5557,7 @@
                         </div>
                         <div class="form-group"><label>Nom affiché</label><input id="cardName" maxlength="40" placeholder="Ton nom" oninput="updateCardPreview()"></div>
                         <div class="form-group"><label>Avatar (URL)</label><input id="cardAvatar" placeholder="https://..." oninput="updateCardPreview()"></div>
-                        <div class="form-group"><label>Anime favori</label><input id="cardAnime" maxlength="60" placeholder="Ex: Naruto" oninput="updateCardPreview()"></div>
+                        <div class="form-group"><label>Anime favori (décor de la carte)</label><input id="cardAnime" maxlength="60" list="animeSuggestions" placeholder="Ex: Naruto, One Piece, Demon Slayer..." oninput="updateCardPreview()"><datalist id="animeSuggestions"></datalist><small style="color:var(--text-secondary);font-size:.72rem;">Le décor (couleur, kanji, visuel) s'adapte à ton anime favori.</small></div>
                         <div class="form-group"><label>Bio courte</label><textarea id="cardBio" rows="2" maxlength="120" oninput="updateCardPreview()"></textarea></div>
                         <div class="form-group"><label>Citation</label><input id="cardQuote" maxlength="80" placeholder="Ta phrase" oninput="updateCardPreview()"></div>
                         <div class="form-group" id="cardStatsGroup"><label>Stats (admin)</label>
