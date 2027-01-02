@@ -363,7 +363,7 @@ app.get('/api/conversations', auth, (req, res) => {
     FROM conversations c
     JOIN users u1 ON u1.id = c.user1_id
     JOIN users u2 ON u2.id = c.user2_id
-    WHERE c.user1_id = ? OR c.user2_id = ?
+    WHERE (c.user1_id = ? OR c.user2_id = ?) AND COALESCE(c.status, 'accepted') != 'declined'
     ORDER BY c.last_message_at DESC
   `).all(req.user.id, req.user.id, req.user.id, req.user.id);
 
@@ -376,21 +376,76 @@ app.get('/api/conversations', auth, (req, res) => {
 });
 
 app.get('/api/conversations/:userId', auth, (req, res) => {
-    const user1 = Math.min(req.user.id, parseInt(req.params.userId));
-    const user2 = Math.max(req.user.id, parseInt(req.params.userId));
+    const otherId = parseInt(req.params.userId);
+    if (!otherId) return res.status(400).json({ error: 'Utilisateur invalide' });
+    const user1 = Math.min(req.user.id, otherId);
+    const user2 = Math.max(req.user.id, otherId);
 
-    let conv = db.prepare('SELECT * FROM conversations WHERE user1_id = ? AND user2_id = ?').get(user1, user2);
-    if (!conv) {
-        const result = db.prepare('INSERT INTO conversations (user1_id, user2_id) VALUES (?, ?)').run(user1, user2);
-        conv = { id: result.lastInsertRowid, user1_id: user1, user2_id: user2 };
-    }
-
-    const rows = db.prepare('SELECT m.*, u.username, u.display_name, u.avatar FROM messages m JOIN users u ON u.id = m.sender_id WHERE (m.sender_id = ? AND m.receiver_id = ?) OR (m.sender_id = ? AND m.receiver_id = ?) ORDER BY m.id ASC LIMIT 100').all(req.user.id, req.params.userId, req.params.userId, req.user.id);
+    const conv = db.prepare('SELECT * FROM conversations WHERE user1_id = ? AND user2_id = ?').get(user1, user2);
+    const rows = db.prepare('SELECT m.*, u.username, u.display_name, u.avatar FROM messages m JOIN users u ON u.id = m.sender_id WHERE (m.sender_id = ? AND m.receiver_id = ?) OR (m.sender_id = ? AND m.receiver_id = ?) ORDER BY m.id ASC LIMIT 100').all(req.user.id, otherId, otherId, req.user.id);
     const messages = withReactions(rows, 'private');
 
-    db.prepare('UPDATE messages SET is_read = 1 WHERE sender_id = ? AND receiver_id = ? AND is_read = 0').run(req.params.userId, req.user.id);
+    db.prepare('UPDATE messages SET is_read = 1 WHERE sender_id = ? AND receiver_id = ? AND is_read = 0').run(otherId, req.user.id);
 
-    res.json({ conversation: conv, messages });
+    res.json({ conversation: conv || null, messages, status: conv ? (conv.status || 'accepted') : 'none', invited_by: conv ? conv.invited_by : null });
+});
+
+app.post('/api/conversations/:userId/invite', auth, (req, res) => {
+    const otherId = parseInt(req.params.userId);
+    if (!otherId || otherId === Number(req.user.id)) return res.status(400).json({ error: 'Utilisateur invalide' });
+    const other = db.prepare('SELECT id, username, display_name FROM users WHERE id = ?').get(otherId);
+    if (!other) return res.status(404).json({ error: 'Utilisateur non trouvé' });
+    const user1 = Math.min(req.user.id, otherId);
+    const user2 = Math.max(req.user.id, otherId);
+    let conv = db.prepare('SELECT * FROM conversations WHERE user1_id = ? AND user2_id = ?').get(user1, user2);
+    if (conv && (conv.status === 'accepted')) return res.json({ success: true, status: 'accepted' });
+    if (conv && conv.status === 'pending' && conv.invited_by !== req.user.id) {
+        // L'autre a déjà invité : acceptation automatique
+        db.prepare("UPDATE conversations SET status = 'accepted' WHERE id = ?").run(conv.id);
+        io.to(`user-${otherId}`).emit('dm-invite-updated', { userId: req.user.id, status: 'accepted' });
+        return res.json({ success: true, status: 'accepted' });
+    }
+    if (conv) {
+        db.prepare("UPDATE conversations SET status = 'pending', invited_by = ? WHERE id = ?").run(req.user.id, conv.id);
+    } else {
+        db.prepare("INSERT INTO conversations (user1_id, user2_id, status, invited_by) VALUES (?, ?, 'pending', ?)").run(user1, user2, req.user.id);
+    }
+    createNotification(otherId, req.user.id, 'dm_invite', `${req.user.display_name || req.user.username} t'invite à discuter en privé`);
+    io.to(`user-${otherId}`).emit('dm-invite', { from: req.user.id, fromName: req.user.display_name || req.user.username });
+    res.json({ success: true, status: 'pending' });
+});
+
+app.post('/api/conversations/:userId/accept', auth, (req, res) => {
+    const otherId = parseInt(req.params.userId);
+    const user1 = Math.min(req.user.id, otherId);
+    const user2 = Math.max(req.user.id, otherId);
+    const conv = db.prepare('SELECT * FROM conversations WHERE user1_id = ? AND user2_id = ?').get(user1, user2);
+    if (!conv) return res.status(404).json({ error: 'Invitation introuvable' });
+    if (conv.status !== 'pending') return res.json({ success: true, status: conv.status || 'accepted' });
+    db.prepare("UPDATE conversations SET status = 'accepted' WHERE id = ?").run(conv.id);
+    const senderId = conv.invited_by;
+    if (senderId) {
+        createNotification(senderId, req.user.id, 'dm_accept', `${req.user.display_name || req.user.username} a accepté ton invitation`);
+        io.to(`user-${senderId}`).emit('dm-invite-updated', { userId: req.user.id, status: 'accepted' });
+    }
+    res.json({ success: true, status: 'accepted' });
+});
+
+app.post('/api/conversations/:userId/decline', auth, (req, res) => {
+    const otherId = parseInt(req.params.userId);
+    const user1 = Math.min(req.user.id, otherId);
+    const user2 = Math.max(req.user.id, otherId);
+    const conv = db.prepare('SELECT * FROM conversations WHERE user1_id = ? AND user2_id = ?').get(user1, user2);
+    if (!conv) return res.status(404).json({ error: 'Invitation introuvable' });
+    if (conv.status !== 'pending') return res.json({ success: true, status: conv.status });
+    if (conv.invited_by === req.user.id) return res.status(400).json({ error: 'Tu ne peux pas refuser ta propre invitation' });
+    db.prepare("UPDATE conversations SET status = 'declined' WHERE id = ?").run(conv.id);
+    const senderId = conv.invited_by;
+    if (senderId) {
+        createNotification(senderId, req.user.id, 'dm_decline', `${req.user.display_name || req.user.username} a refusé ton invitation`);
+        io.to(`user-${senderId}`).emit('dm-invite-updated', { userId: req.user.id, status: 'declined' });
+    }
+    res.json({ success: true, status: 'declined' });
 });
 
 app.post('/api/conversations/:userId/read', auth, (req, res) => {
@@ -429,18 +484,30 @@ app.post('/api/messages', auth, (req, res) => {
     const receiver = db.prepare('SELECT id FROM users WHERE id = ?').get(receiverId);
     if (!receiver) return res.status(404).json({ error: 'Utilisateur non trouvé' });
 
+    const user1 = Math.min(req.user.id, receiverId);
+    const user2 = Math.max(req.user.id, receiverId);
+    let conv = db.prepare('SELECT * FROM conversations WHERE user1_id = ? AND user2_id = ?').get(user1, user2);
+    const status = conv ? (conv.status || 'accepted') : 'none';
+
+    if (status === 'none' || (status === 'pending' && conv.invited_by === req.user.id) || status === 'declined') {
+        if (status === 'none' || status === 'declined') {
+            if (conv) db.prepare("UPDATE conversations SET status = 'pending', invited_by = ? WHERE id = ?").run(req.user.id, conv.id);
+            else db.prepare("INSERT INTO conversations (user1_id, user2_id, status, invited_by) VALUES (?, ?, 'pending', ?)").run(user1, user2, req.user.id);
+            createNotification(receiverId, req.user.id, 'dm_invite', `${req.user.display_name || req.user.username} t'invite à discuter en privé`);
+            io.to(`user-${receiverId}`).emit('dm-invite', { from: req.user.id, fromName: req.user.display_name || req.user.username });
+        }
+        return res.status(403).json({ error: "L'utilisateur doit accepter ton invitation avant que tu puisses écrire.", code: 'invitation_required' });
+    }
+    if (status === 'pending' && conv.invited_by !== req.user.id) {
+        db.prepare("UPDATE conversations SET status = 'accepted' WHERE id = ?").run(conv.id);
+        createNotification(conv.invited_by, req.user.id, 'dm_accept', `${req.user.display_name || req.user.username} a accepté ton invitation`);
+        io.to(`user-${conv.invited_by}`).emit('dm-invite-updated', { userId: req.user.id, status: 'accepted' });
+    }
+
     const result = db.prepare('INSERT INTO messages (sender_id, receiver_id, content, message_type, media_url) VALUES (?, ?, ?, ?, ?)').run(req.user.id, receiverId, payload.text, payload.type, payload.media);
 
     const message = db.prepare('SELECT m.*, u.username, u.display_name, u.avatar FROM messages m JOIN users u ON u.id = m.sender_id WHERE m.id = ?').get(result.lastInsertRowid);
 
-    const user1 = Math.min(req.user.id, receiverId);
-    const user2 = Math.max(req.user.id, receiverId);
-
-    let conv = db.prepare('SELECT id FROM conversations WHERE user1_id = ? AND user2_id = ?').get(user1, user2);
-    if (!conv) {
-        const created = db.prepare('INSERT INTO conversations (user1_id, user2_id) VALUES (?, ?)').run(user1, user2);
-        conv = { id: created.lastInsertRowid };
-    }
     db.prepare('UPDATE conversations SET last_message = ?, last_message_at = CURRENT_TIMESTAMP WHERE id = ?').run(chatPreview(payload.type, payload.text), conv.id);
 
     io.to(`user-${receiverId}`).emit('new-message', message);

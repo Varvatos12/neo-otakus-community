@@ -3972,6 +3972,7 @@
                         <button type="button" onclick="insertChatEmoji('🥺')">🥺</button>
                         <button type="button" onclick="insertChatEmoji('👏')">👏</button>
                     </div>
+                    <div id="dmInviteBanner" style="display:none;padding:.6rem .8rem;text-align:center;background:rgba(255,255,255,.04);border-top:1px solid rgba(255,255,255,.08);font-size:.85rem;"></div>
                     <div class="chat-input-area">
                         <input type="file" id="chatImageInput" accept="image/*" hidden onchange="handleChatFile(this, 'image')">
                         <input type="file" id="chatVideoInput" accept="video/*" hidden onchange="handleChatFile(this, 'video')">
@@ -4380,6 +4381,17 @@
                     if (currentUser && msg.user_id !== currentUser.id) markRoomRead(currentRoomId).then(loadRooms);
                 }
                 loadRooms();
+            });
+            socket.on('dm-invite', (data) => {
+                if (!data) return;
+                if (chatMode === 'private' && chatPartnerId === data.from) refreshCurrentDmInvite();
+                showNotification(`💌 ${data.fromName || 'Un otaku'} t'invite à discuter`, 'warning');
+                loadConversations();
+            });
+            socket.on('dm-invite-updated', (data) => {
+                if (!data) return;
+                if (chatMode === 'private' && chatPartnerId === data.userId) refreshCurrentDmInvite();
+                loadConversations();
             });
             socket.on('presence', (ids) => {
                 onlineUserIds = new Set((ids || []).map(Number));
@@ -6052,6 +6064,8 @@
 
         // ========== CHAT ==========
         let chatMode = null;            // 'private' | 'room'
+        let chatConversationStatus = 'accepted';
+        let chatInvitedBy = null;
         let currentRoomId = null;
         let socketRoomId = null;
         let chatTab = 'private';        // 'private' | 'groups' | 'public'
@@ -6128,6 +6142,16 @@
             list.innerHTML = conversations.map(c => {
                 const online = onlineUserIds.has(Number(c.otherUser.id));
                 const unread = c.unread || 0;
+                const status = c.status || 'accepted';
+                const pendingForMe = status === 'pending' && Number(c.invited_by) !== Number(currentUser.id);
+                const pendingByMe = status === 'pending' && Number(c.invited_by) === Number(currentUser.id);
+                const last = pendingForMe ? '💌 Invitation reçue' : pendingByMe ? '⏳ Invitation envoyée' : escapeChatHtml(c.last_message || 'Pas de message');
+                const actions = pendingForMe
+                    ? `<div style="display:flex;gap:.3rem;margin-left:auto;">
+                        <button class="btn-small" onclick="event.stopPropagation();acceptDmInvite(${c.otherUser.id})" title="Accepter">✓</button>
+                        <button class="btn-small" onclick="event.stopPropagation();declineDmInvite(${c.otherUser.id})" title="Refuser">✕</button>
+                       </div>`
+                    : (unread > 0 ? `<span class="chat-unread">${unread > 99 ? '99+' : unread}</span>` : '');
                 return `
                 <div class="chat-user ${chatMode === 'private' && chatPartnerId === c.otherUser.id ? 'active' : ''}" onclick="selectChat(${c.otherUser.id})">
                     <span class="chat-avatar-wrap">
@@ -6136,9 +6160,9 @@
                     </span>
                     <div class="chat-user-info">
                         <div class="chat-user-name">${escapeChatHtml(c.otherUser.username)}</div>
-                        <div class="chat-user-last">${escapeChatHtml(c.last_message || 'Pas de message')}</div>
+                        <div class="chat-user-last">${last}</div>
                     </div>
-                    ${unread > 0 ? `<span class="chat-unread">${unread > 99 ? '99+' : unread}</span>` : ''}
+                    ${actions}
                 </div>`;
             }).join('');
             updateChatUnreadBadge();
@@ -6261,6 +6285,97 @@
             document.getElementById('chatTyping').textContent = '';
         }
 
+        function setChatComposer(enabled, bannerHtml) {
+            const input = document.getElementById('chatInput');
+            const area = input ? input.closest('.chat-input-area') : null;
+            if (input) input.disabled = !enabled;
+            if (area) {
+                area.querySelectorAll('button').forEach(b => { b.disabled = !enabled; });
+            }
+            const banner = document.getElementById('dmInviteBanner');
+            if (banner) {
+                banner.style.display = bannerHtml ? 'block' : 'none';
+                banner.innerHTML = bannerHtml || '';
+            }
+        }
+
+        function updateDmComposer() {
+            if (chatMode !== 'private' || !chatPartnerId) {
+                setChatComposer(true, '');
+                return;
+            }
+            const status = chatConversationStatus;
+            const byMe = Number(chatInvitedBy) === Number(currentUser && currentUser.id);
+            if (status === 'accepted') {
+                setChatComposer(true, '');
+            } else if (status === 'pending' && !byMe) {
+                setChatComposer(false, `💌 <b>${escapeChatHtml(chatUsers[chatPartnerId]?.display_name || chatUsers[chatPartnerId]?.username || 'Cet utilisateur')}</b> t'invite à discuter.<br><button class="btn-small" onclick="acceptDmInvite(${chatPartnerId})">Accepter</button> <button class="btn-small" onclick="declineDmInvite(${chatPartnerId})">Refuser</button>`);
+            } else if (status === 'pending' && byMe) {
+                setChatComposer(false, '⏳ Invitation envoyée. En attente d\'acceptation...');
+            } else {
+                setChatComposer(false, `<button class="btn-neon" onclick="inviteDm(${chatPartnerId})"><i class="fas fa-paper-plane"></i> Inviter à discuter</button><div style="font-size:.75rem;opacity:.75;margin-top:.35rem;">L'utilisateur doit accepter ton invitation avant que tu puisses écrire.</div>`);
+            }
+        }
+
+        async function refreshCurrentDmInvite() {
+            if (chatMode !== 'private' || !chatPartnerId) return;
+            try {
+                const res = await fetch(`/api/conversations/${chatPartnerId}`, { headers: { 'Authorization': `Bearer ${token}` } });
+                const data = await res.json();
+                chatConversationStatus = data.status || 'none';
+                chatInvitedBy = data.invited_by || null;
+                updateDmComposer();
+                loadConversations();
+            } catch (e) {}
+        }
+
+        async function inviteDm(userId) {
+            if (!currentUser) return openModal('login');
+            try {
+                const res = await fetch(`/api/conversations/${userId}/invite`, { method: 'POST', headers: { 'Authorization': `Bearer ${token}` } });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Erreur invitation');
+                chatConversationStatus = data.status || 'pending';
+                chatInvitedBy = currentUser.id;
+                showNotification(data.status === 'accepted' ? '✅ Discussion activée' : '💌 Invitation envoyée', 'success');
+                updateDmComposer();
+                loadConversations();
+            } catch (e) {
+                showNotification(e.message || 'Erreur invitation', 'error');
+            }
+        }
+
+        async function acceptDmInvite(userId) {
+            if (!currentUser) return openModal('login');
+            try {
+                const res = await fetch(`/api/conversations/${userId}/accept`, { method: 'POST', headers: { 'Authorization': `Bearer ${token}` } });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Erreur');
+                chatConversationStatus = 'accepted';
+                chatInvitedBy = null;
+                if (chatMode === 'private' && chatPartnerId === Number(userId)) updateDmComposer();
+                showNotification('✅ Invitation acceptée', 'success');
+                loadConversations();
+            } catch (e) {
+                showNotification(e.message || 'Erreur', 'error');
+            }
+        }
+
+        async function declineDmInvite(userId) {
+            if (!currentUser) return openModal('login');
+            try {
+                const res = await fetch(`/api/conversations/${userId}/decline`, { method: 'POST', headers: { 'Authorization': `Bearer ${token}` } });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Erreur');
+                chatConversationStatus = 'declined';
+                if (chatMode === 'private' && chatPartnerId === Number(userId)) updateDmComposer();
+                showNotification('Invitation refusée', 'warning');
+                loadConversations();
+            } catch (e) {
+                showNotification(e.message || 'Erreur', 'error');
+            }
+        }
+
         async function selectChat(userId) {
             if (!currentUser) return openModal('login');
             userId = Number(userId);
@@ -6287,11 +6402,15 @@
             });
             document.getElementById('chatSidebar').classList.remove('show');
             seenChatMessages = new Set();
+            chatConversationStatus = 'none';
+            chatInvitedBy = null;
             const box = document.getElementById('chatMessages');
             box.innerHTML = '<div class="loading-spinner" style="display:block;"></div>';
             try {
                 const res = await fetch(`/api/conversations/${userId}`, { headers: { 'Authorization': `Bearer ${token}` } });
                 const data = await res.json();
+                chatConversationStatus = data.status || 'none';
+                chatInvitedBy = data.invited_by || null;
                 box.innerHTML = '';
                 if (!data.messages || !data.messages.length) {
                     box.innerHTML = '<div class="chat-empty">Aucun message. Dis bonjour ! 🌸</div>';
@@ -6299,8 +6418,10 @@
                     data.messages.forEach(m => appendMessage(m, 'private'));
                 }
             } catch (e) {
+                chatConversationStatus = 'none';
                 box.innerHTML = '<div class="chat-empty">Erreur chargement</div>';
             }
+            updateDmComposer();
             loadConversations();
         }
 
@@ -6325,6 +6446,9 @@
             chatMode = 'room';
             currentRoomId = roomId;
             chatPartnerId = null;
+            chatConversationStatus = 'accepted';
+            chatInvitedBy = null;
+            setChatComposer(true, '');
             if (socket && socketRoomId && socketRoomId !== roomId) socket.emit('leave-room', socketRoomId);
             socketRoomId = roomId;
             if (socket) socket.emit('join-room', roomId);
@@ -6544,6 +6668,7 @@
         async function sendMessage() {
             if (!currentUser) return openModal('login');
             if (!chatPartnerId && !currentRoomId) return showNotification('Choisis une discussion', 'warning');
+            if (chatMode === 'private' && chatConversationStatus !== 'accepted') return updateDmComposer();
             const input = document.getElementById('chatInput');
             const content = input.value.trim();
             if (!content) return;

@@ -261,6 +261,8 @@ ensureColumn('messages', 'media_url', "TEXT DEFAULT ''");
 ensureColumn('chat_room_members', 'last_read_message_id', 'INTEGER DEFAULT 0');
 ensureColumn('users', 'preferences', "TEXT DEFAULT '{}'");
 ensureColumn('users', 'is_blocked', 'INTEGER DEFAULT 0');
+ensureColumn('conversations', 'status', "TEXT DEFAULT 'accepted'");
+ensureColumn('conversations', 'invited_by', 'INTEGER');
 
 // Seed default admin
 const adminExists = db.prepare('SELECT id FROM users WHERE username = ?').get('AdminOtaku');
@@ -269,6 +271,15 @@ if (!adminExists) {
     db.prepare('INSERT INTO users (username, email, password, display_name, role, avatar) VALUES (?, ?, ?, ?, ?, ?)').run(
         'AdminOtaku', 'admin@neootakus.com', hash, '👑 Admin Otaku', 'admin',
         'https://api.dicebear.com/7.x/bottts/svg?seed=admin'
+    );
+}
+
+// Seed default public chat room
+const adminUser = db.prepare('SELECT id FROM users WHERE username = ?').get('AdminOtaku');
+const publicRoomExists = db.prepare("SELECT id FROM chat_rooms WHERE room_type = 'public' LIMIT 1").get();
+if (!publicRoomExists && adminUser) {
+    db.prepare("INSERT INTO chat_rooms (name, description, room_type, icon, created_by) VALUES (?, ?, 'public', ?, ?)").run(
+        'Salon Général', 'Discussion libre pour tous les otakus', '🌐', adminUser.id
     );
 }
 
