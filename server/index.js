@@ -999,6 +999,54 @@ app.post('/api/notifications/read', auth, (req, res) => {
     res.json({ success: true });
 });
 
+// ============ STORIES ============
+app.get('/api/stories', optionalAuth, (req, res) => {
+    const stories = db.prepare(`
+        SELECT s.*, u.username, u.display_name, u.avatar
+        FROM stories s JOIN users u ON u.id = s.user_id
+        ORDER BY s.created_at DESC, s.id DESC LIMIT 60
+    `).all();
+    res.json({ stories });
+});
+
+app.post('/api/stories', auth, upload.single('image'), (req, res) => {
+    const caption = String(req.body.caption || '').trim().slice(0, 200);
+    if (!req.file && !caption) return res.status(400).json({ error: 'Ajoute une image ou un texte' });
+    if (req.file && !req.file.mimetype.startsWith('image/')) return res.status(400).json({ error: 'Format d\'image non supporté' });
+    const imageUrl = req.file ? `/uploads/images/${req.file.filename}` : '';
+    const result = db.prepare('INSERT INTO stories (user_id, image_url, caption) VALUES (?, ?, ?)').run(req.user.id, imageUrl, caption);
+    db.prepare('UPDATE users SET xp = xp + 5 WHERE id = ?').run(req.user.id);
+    const story = db.prepare(`
+        SELECT s.*, u.username, u.display_name, u.avatar
+        FROM stories s JOIN users u ON u.id = s.user_id WHERE s.id = ?
+    `).get(result.lastInsertRowid);
+    io.emit('story-new', story);
+    res.status(201).json(story);
+});
+
+app.delete('/api/stories/:id', auth, (req, res) => {
+    const story = db.prepare('SELECT * FROM stories WHERE id = ?').get(req.params.id);
+    if (!story) return res.status(404).json({ error: 'Story introuvable' });
+    if (story.user_id !== req.user.id && req.user.role !== 'admin') return res.status(403).json({ error: 'Accès refusé' });
+    db.prepare('DELETE FROM stories WHERE id = ?').run(req.params.id);
+    res.json({ success: true });
+});
+
+// ============ RECHERCHE GLOBALE ============
+app.get('/api/search', optionalAuth, (req, res) => {
+    const q = String(req.query.q || '').trim();
+    if (!q) return res.json({ users: [], posts: [] });
+    const like = `%${q}%`;
+    const users = db.prepare('SELECT id, username, display_name, avatar, role FROM users WHERE username LIKE ? OR display_name LIKE ? ORDER BY xp DESC LIMIT 10').all(like, like);
+    const posts = db.prepare(`
+        SELECT p.*, u.username, u.display_name, u.avatar
+        FROM posts p JOIN users u ON u.id = p.user_id
+        WHERE p.title LIKE ? OR p.content LIKE ? OR p.tags LIKE ?
+        ORDER BY p.created_at DESC LIMIT 15
+    `).all(like, like, like);
+    res.json({ users, posts });
+});
+
 // ============ OTAKU CARDS ============
 function computeCardStats(userId) {
     const posts = db.prepare('SELECT COUNT(*) AS c FROM posts WHERE user_id = ?').get(userId).c;

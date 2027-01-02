@@ -3740,6 +3740,131 @@
         html[data-size="small"] { font-size: 14px; }
         html[data-size="large"] { font-size: 19px; }
 
+        /* ---------- PORTAIL CONNEXION / INSCRIPTION ---------- */
+        .auth-gate {
+            position: fixed; inset: 0; z-index: 1400;
+            display: flex; align-items: center; justify-content: center;
+            padding: 1.2rem; overflow-y: auto;
+            background:
+                radial-gradient(circle at 15% 10%, rgba(255, 95, 149, 0.28), transparent 42%),
+                radial-gradient(circle at 85% 15%, rgba(255, 178, 63, 0.2), transparent 40%),
+                radial-gradient(circle at 50% 100%, rgba(165, 107, 255, 0.28), transparent 48%),
+                #0d0719;
+        }
+        .auth-gate.hidden { display: none; }
+        .auth-gate-card {
+            width: 100%; max-width: 400px;
+            background: rgba(26, 15, 44, 0.92);
+            border: 1px solid var(--border-glow);
+            border-radius: 24px;
+            padding: 1.6rem 1.4rem;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+            -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+        }
+        .auth-gate-logo {
+            font-family: var(--font-display);
+            font-size: 1.5rem;
+            text-align: center;
+            background: linear-gradient(120deg, #ff7bac, #ffd58a, #c79bff);
+            -webkit-background-clip: text; background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .auth-gate-logo i { -webkit-text-fill-color: initial; color: var(--sakura); margin-right: 8px; }
+        .auth-gate-sub { text-align: center; color: var(--text-secondary); font-size: 0.88rem; margin: 0.5rem 0 1.1rem; }
+        .auth-gate-tabs { display: flex; gap: 0.4rem; margin-bottom: 1rem; background: rgba(255, 255, 255, 0.04); padding: 0.3rem; border-radius: 999px; }
+        .auth-gate-tab {
+            flex: 1; padding: 0.55rem; border-radius: 999px; border: none; cursor: pointer;
+            background: transparent; color: var(--text-secondary); font-weight: 700; font-size: 0.85rem; font-family: inherit;
+        }
+        .auth-gate-tab.active { background: linear-gradient(135deg, var(--sakura), var(--amber)); color: #1f0d16; }
+        .auth-gate-card input {
+            width: 100%; padding: 0.75rem 0.9rem; margin-bottom: 0.7rem;
+            border-radius: 12px; background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.12); color: var(--text-primary);
+            font-family: inherit; font-size: 0.95rem; outline: none;
+        }
+        .auth-gate-card input:focus { border-color: var(--amber); }
+        .auth-gate-submit { width: 100%; padding: 0.8rem; margin-top: 0.2rem; }
+
+        /* ---------- BARRE DE MENU FLOTTANTE EN BAS ---------- */
+        .bottom-nav {
+            position: fixed; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+            transform: translateX(-50%); z-index: 1200;
+            display: flex; align-items: center; justify-content: space-between; gap: 0.25rem;
+            width: min(94vw, 460px);
+            padding: 0.4rem 0.5rem;
+            border-radius: 999px;
+            background: rgba(13, 7, 25, 0.94);
+            border: 1px solid rgba(255, 178, 63, 0.3);
+            box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
+            -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+        }
+        .bottom-nav-item {
+            flex: 1 1 0; min-width: 0;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+            padding: 0.45rem 0.2rem; border-radius: 999px;
+            border: none; background: transparent; color: var(--text-secondary);
+            font-family: inherit; font-size: 0.62rem; font-weight: 700; cursor: pointer;
+            transition: all 0.2s;
+        }
+        .bottom-nav-item i { font-size: 1.08rem; }
+        .bottom-nav-item span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .bottom-nav-item.active { background: linear-gradient(135deg, rgba(255, 95, 149, 0.26), rgba(255, 178, 63, 0.18)); color: var(--cream); }
+        .bottom-nav-item.active i { color: var(--sakura); }
+        .main-content { padding-bottom: 6.4rem; }
+        #page-chat { padding-bottom: 84px; }
+        .music-player { bottom: 78px; }
+
+        /* ---------- STORIES (ACCUEIL) ---------- */
+        .stories-wrap { margin-bottom: 1.2rem; }
+        .stories-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-secondary); font-weight: 700; }
+        .stories-head i { color: var(--sakura); margin-right: 0.35rem; }
+        .stories-bar { display: flex; gap: 0.85rem; overflow-x: auto; padding: 0.35rem 0.15rem 0.6rem; scrollbar-width: none; }
+        .stories-bar::-webkit-scrollbar { display: none; }
+        .story-item { flex: 0 0 auto; width: 76px; display: flex; flex-direction: column; align-items: center; gap: 0.3rem; background: none; border: none; color: inherit; cursor: pointer; font-family: inherit; padding: 0; }
+        .story-ring { position: relative; width: 68px; height: 68px; border-radius: 50%; padding: 3px; background: conic-gradient(from 210deg, #ff5f95, #ffb23f, #a56bff, #45e0c0, #ff5f95); flex-shrink: 0; }
+        .story-ring img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; border: 2px solid #150b26; display: block; background: #1a0f2c; }
+        .story-item.mine .story-ring { background: rgba(255, 255, 255, 0.16); }
+        .story-add { position: absolute; bottom: -2px; right: -2px; width: 24px; height: 24px; border-radius: 50%; background: linear-gradient(135deg, var(--sakura), var(--amber)); color: #1f0d16; font-size: 0.9rem; font-weight: 900; display: flex; align-items: center; justify-content: center; border: 2px solid #150b26; }
+        .story-label { width: 100%; font-size: 0.66rem; color: var(--text-secondary); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        /* ---------- VISIONNEUSE DE STORY ---------- */
+        .story-viewer { position: fixed; inset: 0; z-index: 2500; display: none; align-items: center; justify-content: center; padding: 1rem; background: rgba(0, 0, 0, 0.92); }
+        .story-viewer.show { display: flex; }
+        .story-viewer-card { position: relative; width: min(420px, 94vw); height: min(740px, 88vh); background: #0b0616; border-radius: 20px; overflow: hidden; border: 1px solid rgba(255, 178, 63, 0.3); display: flex; flex-direction: column; box-shadow: 0 24px 70px rgba(0, 0, 0, 0.7); }
+        .story-progress { position: absolute; top: 10px; left: 10px; right: 10px; height: 3px; border-radius: 3px; background: rgba(255, 255, 255, 0.22); overflow: hidden; z-index: 5; }
+        .story-progress-fill { height: 100%; width: 0%; background: #fff; border-radius: 3px; }
+        .story-viewer-head { position: absolute; top: 20px; left: 0; right: 0; z-index: 5; display: flex; align-items: center; gap: 0.55rem; padding: 0 0.8rem; }
+        .story-viewer-head img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; border: 2px solid var(--sakura); }
+        .story-viewer-name { font-weight: 700; font-size: 0.88rem; color: #fff; }
+        .story-viewer-time { font-size: 0.7rem; color: rgba(255, 255, 255, 0.7); }
+        .story-viewer-close { margin-left: auto; width: 34px; height: 34px; border-radius: 50%; border: none; background: rgba(0, 0, 0, 0.5); color: #fff; font-size: 1.3rem; cursor: pointer; }
+        .story-viewer-body { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; background: #000; overflow: hidden; }
+        .story-viewer-body img { width: 100%; height: 100%; object-fit: contain; display: block; }
+        .story-viewer-text { padding: 1.5rem; text-align: center; font-family: var(--font-display); font-size: 1.4rem; line-height: 1.45; color: #fff; word-break: break-word; }
+        .story-viewer-caption { position: absolute; left: 0; right: 0; bottom: 0; padding: 2.2rem 0.9rem 0.9rem; background: linear-gradient(transparent, rgba(0, 0, 0, 0.85)); color: #fff; font-size: 0.88rem; word-break: break-word; z-index: 4; }
+        .story-nav { position: absolute; top: 50%; transform: translateY(-50%); z-index: 6; width: 38px; height: 38px; border-radius: 50%; border: none; background: rgba(0, 0, 0, 0.45); color: #fff; cursor: pointer; }
+        .story-nav-prev { left: 8px; }
+        .story-nav-next { right: 8px; }
+        .story-viewer-foot { padding: 0.55rem 0.8rem; display: flex; justify-content: flex-end; background: #0b0616; min-height: 44px; }
+        .story-delete-btn { background: none; border: 1px solid rgba(255, 95, 149, 0.5); color: #ff7bac; border-radius: 999px; padding: 0.35rem 0.8rem; font-family: inherit; font-size: 0.75rem; cursor: pointer; }
+
+        /* ---------- PAGE RECHERCHE ---------- */
+        .search-page-bar { display: flex; gap: 0.5rem; margin-bottom: 1.2rem; }
+        .search-page-bar input { flex: 1; min-width: 0; padding: 0.75rem 0.9rem; border-radius: 12px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.12); color: var(--text-primary); font-family: inherit; font-size: 0.95rem; outline: none; }
+        .search-page-bar input:focus { border-color: var(--amber); }
+        .search-page-bar .btn-submit { padding: 0.75rem 1rem; white-space: nowrap; }
+        .search-section-title { font-family: var(--font-display); font-size: 0.9rem; color: var(--cream); margin: 1rem 0 0.6rem; display: flex; align-items: center; gap: 0.4rem; }
+        .search-section-title i { color: var(--sakura); }
+        .search-user-item { display: flex; align-items: center; gap: 0.7rem; padding: 0.6rem 0.4rem; border-bottom: 1px solid rgba(255, 255, 255, 0.06); cursor: pointer; }
+        .search-user-item img { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; border: 2px solid rgba(255, 95, 149, 0.4); }
+        .search-user-name { font-weight: 700; }
+        .search-user-handle { font-size: 0.78rem; color: var(--text-secondary); }
+        .search-post-item { padding: 0.65rem 0.4rem; border-bottom: 1px solid rgba(255, 255, 255, 0.06); cursor: pointer; }
+        .search-post-title { font-weight: 700; font-size: 0.95rem; }
+        .search-post-meta { font-size: 0.75rem; color: var(--text-secondary); }
+        .search-empty { color: var(--text-secondary); font-size: 0.88rem; padding: 0.8rem 0.2rem; }
+
         @media (max-width: 900px) {
             .account-layout { grid-template-columns: 1fr; }
             .account-menu { flex-direction: row; flex-wrap: wrap; }
@@ -3770,6 +3895,29 @@
     <div class="jp-vertical left" aria-hidden="true">花鳥風月・オタクの集い</div>
     <div class="jp-vertical" aria-hidden="true">ネオ・オタクスへようこそ</div>
     <div class="notification" id="notification"></div>
+
+    <!-- PORTAIL CONNEXION / INSCRIPTION -->
+    <div class="auth-gate" id="authGate">
+        <div class="auth-gate-card">
+            <div class="auth-gate-logo"><i class="fas fa-torii-gate"></i> NEO OTAKUS</div>
+            <p class="auth-gate-sub">Connecte-toi ou crée ton compte pour voir les stories et la page d'accueil.</p>
+            <div class="auth-gate-tabs">
+                <button type="button" class="auth-gate-tab active" id="gateTabLogin" onclick="switchGateTab('login')">Connexion</button>
+                <button type="button" class="auth-gate-tab" id="gateTabRegister" onclick="switchGateTab('register')">Inscription</button>
+            </div>
+            <div id="gateLoginForm">
+                <input id="gateLoginUsername" placeholder="Pseudo ou email" autocomplete="username">
+                <input id="gateLoginPassword" type="password" placeholder="Mot de passe" autocomplete="current-password" onkeypress="if(event.key==='Enter')gateLogin()">
+                <button type="button" class="btn-submit auth-gate-submit" onclick="gateLogin()"><i class="fas fa-sign-in-alt"></i> Se connecter</button>
+            </div>
+            <div id="gateRegisterForm" style="display:none;">
+                <input id="gateRegUsername" placeholder="Pseudo" autocomplete="username">
+                <input id="gateRegEmail" type="email" placeholder="Email" autocomplete="email">
+                <input id="gateRegPassword" type="password" placeholder="Mot de passe (4 caractères min)" autocomplete="new-password" onkeypress="if(event.key==='Enter')gateRegister()">
+                <button type="button" class="btn-submit auth-gate-submit" onclick="gateRegister()"><i class="fas fa-user-plus"></i> Créer mon compte</button>
+            </div>
+        </div>
+    </div>
 
     <!-- NAVBAR -->
     <nav class="navbar">
@@ -3879,9 +4027,13 @@
             </div>
         </div>
 
-        <!-- PAGE: FEED -->
+        <!-- PAGE: ACCUEIL (FEED) -->
         <div class="page-tab active" id="page-feed">
-            <h2 class="section-title"><i class="fas fa-newspaper"></i> Feed Communautaire<span class="jp-sub">フィード</span></h2>
+            <h2 class="section-title"><i class="fas fa-home"></i> Accueil<span class="jp-sub">ホーム</span></h2>
+            <div class="stories-wrap">
+                <div class="stories-head"><span><i class="fas fa-camera"></i> Stories des membres</span></div>
+                <div class="stories-bar" id="storiesBar"></div>
+            </div>
             <div class="categories" id="feedCategories">
                 <button class="category-btn active" onclick="loadFeed('all',this)">🔥 Tendance</button>
                 <button class="category-btn" onclick="loadFeed('trending',this)">⚡ Populaire</button>
@@ -3932,6 +4084,16 @@
                 <div id="cartItems"></div>
                 <button class="btn-submit" onclick="checkout()" style="width:100%;padding:0.8rem;margin-top:1rem;" id="checkoutBtn"><i class="fas fa-credit-card"></i> Commander</button>
             </div>
+        </div>
+
+        <!-- PAGE: RECHERCHE -->
+        <div class="page-tab" id="page-search">
+            <h2 class="section-title"><i class="fas fa-search"></i> Recherche<span class="jp-sub">検索</span></h2>
+            <div class="search-page-bar">
+                <input id="globalSearchInput" placeholder="Rechercher un membre, un post, un anime..." onkeypress="if(event.key==='Enter')runGlobalSearch()">
+                <button class="btn-submit" onclick="runGlobalSearch()"><i class="fas fa-search"></i> Chercher</button>
+            </div>
+            <div id="searchResults"></div>
         </div>
 
         <!-- PAGE: GAMES -->
@@ -4157,6 +4319,7 @@
                         <div class="account-name" id="accountSideName"></div>
                         <div class="account-handle" id="accountSideHandle"></div>
                         <div class="account-level" id="accountSideLevel"></div>
+                        <button class="btn-neon" onclick="logout()" style="margin-top:0.7rem;"><i class="fas fa-sign-out-alt"></i> Se déconnecter</button>
                     </div>
                     <nav class="account-menu">
                         <button class="account-tab active" data-tab="profile" onclick="switchAccountTab('profile')"><i class="fas fa-id-card"></i> Profil</button>
@@ -4252,6 +4415,35 @@
         <button onclick="closeMusicPlayer()" style="background:none;border:none;color:var(--text-secondary);font-size:1.2rem;cursor:pointer;"><i class="fas fa-times"></i></button>
     </div>
 
+    <!-- BARRE DE MENU FLOTTANTE EN BAS -->
+    <nav class="bottom-nav" id="bottomNav" aria-label="Menu principal">
+        <button type="button" class="bottom-nav-item active" data-nav="feed" onclick="bottomNavGo('feed')"><i class="fas fa-home"></i><span>Accueil</span></button>
+        <button type="button" class="bottom-nav-item" data-nav="search" onclick="bottomNavGo('search')"><i class="fas fa-search"></i><span>Recherche</span></button>
+        <button type="button" class="bottom-nav-item" data-nav="games" onclick="bottomNavGo('games')"><i class="fas fa-gamepad"></i><span>Jeux</span></button>
+        <button type="button" class="bottom-nav-item" data-nav="chat" onclick="bottomNavGo('chat')"><i class="fas fa-comment-dots"></i><span>Chat</span></button>
+        <button type="button" class="bottom-nav-item" data-nav="account" onclick="bottomNavGo('account')"><i class="fas fa-user"></i><span>Compte</span></button>
+    </nav>
+
+    <!-- VISIONNEUSE DE STORY -->
+    <div class="story-viewer" id="storyViewer" onclick="if(event.target===this)closeStoryViewer()">
+        <div class="story-viewer-card">
+            <div class="story-progress"><div class="story-progress-fill" id="storyProgressFill"></div></div>
+            <div class="story-viewer-head">
+                <img id="storyViewerAvatar" src="" alt="">
+                <div><div class="story-viewer-name" id="storyViewerName"></div><div class="story-viewer-time" id="storyViewerTime"></div></div>
+                <button type="button" class="story-viewer-close" onclick="closeStoryViewer()" aria-label="Fermer">&times;</button>
+            </div>
+            <div class="story-viewer-body">
+                <button type="button" class="story-nav story-nav-prev" onclick="prevStory(event)" aria-label="Story précédente"><i class="fas fa-chevron-left"></i></button>
+                <button type="button" class="story-nav story-nav-next" onclick="nextStory(event)" aria-label="Story suivante"><i class="fas fa-chevron-right"></i></button>
+                <img id="storyViewerImg" src="" alt="">
+                <div id="storyViewerText" class="story-viewer-text" style="display:none;"></div>
+                <div id="storyViewerCaption" class="story-viewer-caption" style="display:none;"></div>
+            </div>
+            <div class="story-viewer-foot"><button type="button" id="storyDeleteBtn" class="story-delete-btn" style="display:none;" onclick="deleteStory()"><i class="fas fa-trash"></i> Supprimer</button></div>
+        </div>
+    </div>
+
     <!-- MODAL -->
     <div class="modal-overlay" id="modalOverlay" onclick="if(event.target===this)closeModal()">
         <div class="modal-content" id="modalContent"></div>
@@ -4296,6 +4488,11 @@
             totalLikes: 0,
             totalProducts: 0
         };
+        let stories = [];
+        let storyGroups = [];
+        let currentStoryList = [];
+        let currentStoryIndex = 0;
+        let storyTimer = null;
 
         const quizData = [{
             q: "Quel est le vrai nom de Naruto ?",
@@ -4402,7 +4599,8 @@
             initThreeJS();
             connectSocket();
             if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
-            if (token) loadUser();
+            if (token) loadUser(); else showAuthGate('login');
+            loadStories();
             loadHeroCarousel();
             checkApkExists();
             loadStats();
@@ -4419,6 +4617,7 @@
                     renderPosts(posts);
                 }
             });
+            socket.on('story-new', () => { loadStories(); });
             socket.on('new-message', (msg) => {
                 const isPrivateChat = chatMode === 'private' && chatPartnerId &&
                     ((msg.sender_id === chatPartnerId && currentUser && msg.receiver_id === currentUser.id) ||
@@ -4532,12 +4731,8 @@
         }
 
         function goHome() {
-            document.getElementById('mainContent').style.display = 'none';
-            document.getElementById('heroSection').style.display = 'flex';
-            document.querySelectorAll('.page-tab').forEach(p => p.classList.remove('active'));
-            document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('active'));
-            document.getElementById('navLinks').classList.remove('open');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            if (!currentUser) return showAuthGate('login');
+            showPage('feed');
         }
 
         function sharePost(postId) {
@@ -5470,9 +5665,13 @@
                 if (!res.ok) {
                     localStorage.removeItem('token');
                     token = null;
+                    showAuthGate('login');
                     return;
                 }
                 currentUser = await res.json();
+                hideAuthGate();
+                // Après connexion ou rechargement : aller sur l'accueil (stories + feed).
+                if (document.getElementById('heroSection').style.display !== 'none') showPage('feed');
                 userPrefs = normalizeUserPrefs(currentUser.preferences || {});
                 applyUserPreferences(userPrefs);
                 localStorage.setItem('neoPrefs', JSON.stringify(userPrefs));
@@ -5492,6 +5691,73 @@
                 window._notifInterval = setInterval(updateNotifBadge, 30000);
             } catch (e) {
                 console.error(e);
+                showAuthGate('login');
+            }
+        }
+
+        // ========== PORTAIL CONNEXION / INSCRIPTION ==========
+        function showAuthGate(tab) {
+            const gate = document.getElementById('authGate');
+            if (!gate) return;
+            gate.classList.remove('hidden');
+            switchGateTab(tab || 'login');
+        }
+        function hideAuthGate() {
+            const gate = document.getElementById('authGate');
+            if (gate) gate.classList.add('hidden');
+        }
+        function switchGateTab(tab) {
+            document.getElementById('gateTabLogin').classList.toggle('active', tab === 'login');
+            document.getElementById('gateTabRegister').classList.toggle('active', tab === 'register');
+            document.getElementById('gateLoginForm').style.display = tab === 'login' ? 'block' : 'none';
+            document.getElementById('gateRegisterForm').style.display = tab === 'register' ? 'block' : 'none';
+        }
+        async function gateLogin() {
+            const username = document.getElementById('gateLoginUsername').value.trim();
+            const password = document.getElementById('gateLoginPassword').value;
+            if (!username || !password) return showNotification('Remplis tous les champs', 'warning');
+            try {
+                const res = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+                const data = await res.json();
+                if (!res.ok) return showNotification(data.error || 'Erreur connexion', 'error');
+                token = data.token;
+                localStorage.setItem('token', token);
+                currentUser = data.user;
+                hideAuthGate();
+                loadUser();
+                showNotification(`🎉 Bienvenue ${currentUser.display_name}!`, 'success');
+                showPage('feed');
+            } catch (e) {
+                showNotification('Erreur connexion', 'error');
+            }
+        }
+        async function gateRegister() {
+            const username = document.getElementById('gateRegUsername').value.trim();
+            const email = document.getElementById('gateRegEmail').value.trim();
+            const password = document.getElementById('gateRegPassword').value;
+            if (!username || !email || !password) return showNotification('Remplis tous les champs', 'warning');
+            if (password.length < 4) return showNotification('Mot de passe trop court (min 4)', 'warning');
+            try {
+                const res = await fetch('/api/auth/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, email, password })
+                });
+                const data = await res.json();
+                if (!res.ok) return showNotification(data.error || 'Erreur inscription', 'error');
+                token = data.token;
+                localStorage.setItem('token', token);
+                currentUser = data.user;
+                hideAuthGate();
+                loadUser();
+                showNotification('🎉 Compte créé avec succès!', 'success');
+                showPage('feed');
+            } catch (e) {
+                showNotification('Erreur inscription', 'error');
             }
         }
 
@@ -5516,6 +5782,7 @@
                 localStorage.setItem('token', token);
                 currentUser = data.user;
                 closeModal();
+                hideAuthGate();
                 loadUser();
                 showNotification(`🎉 Bienvenue ${currentUser.display_name}!`, 'success');
                 showPage('feed');
@@ -5548,6 +5815,7 @@
                 localStorage.setItem('token', token);
                 currentUser = data.user;
                 closeModal();
+                hideAuthGate();
                 loadUser();
                 showNotification('🎉 Compte créé avec succès!', 'success');
                 showPage('feed');
@@ -5581,6 +5849,207 @@
             renderRooms();
             updateChatUnreadBadge();
             showNotification('👋 Déconnecté', 'warning');
+            showAuthGate('login');
+        }
+
+        // ========== BARRE DE MENU EN BAS ==========
+        function bottomNavGo(page) {
+            if (page === 'account' && !currentUser) return showAuthGate('login');
+            showPage(page);
+        }
+        function updateBottomNav(page) {
+            const activeKey = page === 'profile' ? 'account' : page;
+            document.querySelectorAll('.bottom-nav-item').forEach(b => {
+                b.classList.toggle('active', b.dataset.nav === activeKey);
+            });
+        }
+
+        // ========== STORIES ==========
+        async function loadStories() {
+            const bar = document.getElementById('storiesBar');
+            if (!bar) return;
+            try {
+                const res = await fetch('/api/stories');
+                const data = await res.json();
+                stories = data.stories || [];
+            } catch (e) { stories = []; }
+            renderStories();
+        }
+
+        function renderStories() {
+            const bar = document.getElementById('storiesBar');
+            if (!bar) return;
+            const groups = new Map();
+            stories.forEach(s => {
+                if (!groups.has(s.user_id)) {
+                    groups.set(s.user_id, { user: { id: s.user_id, username: s.username, display_name: s.display_name, avatar: s.avatar }, items: [] });
+                }
+                groups.get(s.user_id).items.push(s);
+            });
+            storyGroups = Array.from(groups.values());
+            let html = '';
+            if (currentUser) {
+                const avatar = currentUser.avatar || 'https://api.dicebear.com/7.x/bottts/svg?seed=default';
+                html += `<button type="button" class="story-item mine" onclick="openModal('story')" title="Publier une story"><span class="story-ring"><img src="${escHtml(avatar)}" alt=""><span class="story-add">+</span></span><span class="story-label">Ma story</span></button>`;
+            }
+            storyGroups.forEach((g, i) => {
+                const latest = g.items[0];
+                const name = g.user.display_name || g.user.username;
+                const img = latest.image_url || g.user.avatar || ('https://api.dicebear.com/7.x/bottts/svg?seed=' + g.user.username);
+                html += `<button type="button" class="story-item" onclick="openStoryGroup(${i})" title="${escHtml(name)}"><span class="story-ring"><img src="${escHtml(img)}" alt=""></span><span class="story-label">${escHtml(name)}</span></button>`;
+            });
+            if (!currentUser && storyGroups.length === 0) {
+                html = '<div class="search-empty">Aucune story pour le moment.</div>';
+            }
+            bar.innerHTML = html;
+        }
+
+        function openStoryGroup(groupIndex) {
+            const g = storyGroups[groupIndex];
+            if (!g) return;
+            currentStoryList = g.items;
+            document.getElementById('storyViewer').classList.add('show');
+            showStoryAt(0);
+        }
+
+        function showStoryAt(index) {
+            const s = currentStoryList[index];
+            if (!s) return closeStoryViewer();
+            currentStoryIndex = index;
+            document.getElementById('storyViewerAvatar').src = s.avatar || ('https://api.dicebear.com/7.x/bottts/svg?seed=' + s.username);
+            document.getElementById('storyViewerName').textContent = s.display_name || s.username;
+            document.getElementById('storyViewerTime').textContent = formatDate(s.created_at);
+            const img = document.getElementById('storyViewerImg');
+            const txt = document.getElementById('storyViewerText');
+            const cap = document.getElementById('storyViewerCaption');
+            if (s.image_url) {
+                img.src = s.image_url;
+                img.style.display = 'block';
+                txt.style.display = 'none';
+                txt.textContent = '';
+                cap.textContent = s.caption || '';
+                cap.style.display = s.caption ? 'block' : 'none';
+            } else {
+                img.style.display = 'none';
+                img.removeAttribute('src');
+                txt.style.display = 'flex';
+                txt.style.alignItems = 'center';
+                txt.style.justifyContent = 'center';
+                txt.textContent = s.caption || '';
+                cap.style.display = 'none';
+            }
+            document.getElementById('storyDeleteBtn').style.display = (currentUser && (currentUser.id === s.user_id || currentUser.role === 'admin')) ? 'inline-block' : 'none';
+            document.querySelector('.story-nav-prev').style.display = currentStoryIndex > 0 ? 'block' : 'none';
+            document.querySelector('.story-nav-next').style.display = currentStoryIndex < currentStoryList.length - 1 ? 'block' : 'none';
+            startStoryProgress();
+        }
+
+        function startStoryProgress() {
+            clearInterval(storyTimer);
+            const fill = document.getElementById('storyProgressFill');
+            fill.style.width = '0%';
+            let p = 0;
+            storyTimer = setInterval(() => {
+                p += 2;
+                fill.style.width = Math.min(100, p) + '%';
+                if (p >= 100) { clearInterval(storyTimer); nextStory(); }
+            }, 100);
+        }
+
+        function nextStory(event) {
+            if (event) event.stopPropagation();
+            if (currentStoryIndex < currentStoryList.length - 1) showStoryAt(currentStoryIndex + 1);
+            else closeStoryViewer();
+        }
+
+        function prevStory(event) {
+            if (event) event.stopPropagation();
+            if (currentStoryIndex > 0) showStoryAt(currentStoryIndex - 1);
+        }
+
+        function closeStoryViewer() {
+            clearInterval(storyTimer);
+            const viewer = document.getElementById('storyViewer');
+            if (viewer) viewer.classList.remove('show');
+            currentStoryList = [];
+            currentStoryIndex = 0;
+        }
+
+        async function deleteStory() {
+            const s = currentStoryList[currentStoryIndex];
+            if (!s || !currentUser) return;
+            if (!confirm('Supprimer cette story ?')) return;
+            try {
+                const res = await fetch('/api/stories/' + s.id, { method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` } });
+                if (!res.ok) throw new Error();
+                closeStoryViewer();
+                showNotification('Story supprimée', 'warning');
+                loadStories();
+            } catch (e) { showNotification('Suppression impossible', 'error'); }
+        }
+
+        function previewStoryImage(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            document.getElementById('storyPreviewImg').src = URL.createObjectURL(file);
+            document.getElementById('storyPreview').style.display = 'block';
+        }
+
+        async function publishStory() {
+            if (!currentUser) return showAuthGate('login');
+            const input = document.getElementById('storyImageInput');
+            const caption = (document.getElementById('storyCaption').value || '').trim();
+            const file = input && input.files && input.files[0];
+            if (!file && !caption) return showNotification('Ajoute une photo ou un texte', 'warning');
+            if (file && !file.type.startsWith('image/')) return showNotification('Choisis une image', 'warning');
+            if (file && file.size > 10 * 1024 * 1024) return showNotification('Image trop lourde (max 10 Mo)', 'warning');
+            const fd = new FormData();
+            if (file) fd.append('image', file);
+            fd.append('caption', caption);
+            try {
+                const res = await fetch('/api/stories', { method: 'POST', headers: { 'Authorization': `Bearer ${token}` }, body: fd });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Erreur');
+                closeModal();
+                showNotification('📸 Story publiée !', 'success');
+                loadStories();
+            } catch (e) { showNotification(e.message || 'Publication impossible', 'error'); }
+        }
+
+        // ========== RECHERCHE ==========
+        async function runGlobalSearch() {
+            const input = document.getElementById('globalSearchInput');
+            const q = (input && input.value || '').trim();
+            const box = document.getElementById('searchResults');
+            if (!box) return;
+            if (!q) { box.innerHTML = '<div class="search-empty">Écris un mot pour chercher un membre ou un post.</div>'; return; }
+            box.innerHTML = '<div class="search-empty"><i class="fas fa-spinner fa-spin"></i> Recherche...</div>';
+            try {
+                const res = await fetch('/api/search?q=' + encodeURIComponent(q), { headers: token ? { 'Authorization': `Bearer ${token}` } : {} });
+                const data = await res.json();
+                const users = data.users || [];
+                const foundPosts = data.posts || [];
+                let html = `<div class="search-section-title"><i class="fas fa-users"></i> Membres (${users.length})</div>`;
+                if (users.length) {
+                    html += users.map(u => `<div class="search-user-item" onclick="openUserProfile(${u.id})"><img src="${escHtml(u.avatar || '')}" alt=""><div><div class="search-user-name">${escHtml(u.display_name || u.username)}</div><div class="search-user-handle">@${escHtml(u.username)}</div></div></div>`).join('');
+                } else {
+                    html += '<div class="search-empty">Aucun membre trouvé.</div>';
+                }
+                html += `<div class="search-section-title"><i class="fas fa-newspaper"></i> Publications (${foundPosts.length})</div>`;
+                if (foundPosts.length) {
+                    html += foundPosts.map(p => `<div class="search-post-item" onclick="showPage('feed')"><div class="search-post-title">${escHtml(p.title || '')}</div><div class="search-post-meta">${escHtml(p.display_name || p.username || '')} • ${formatDate(p.created_at)}</div><div class="search-post-meta">${escHtml((p.content || '').slice(0, 110))}</div></div>`).join('');
+                } else {
+                    html += '<div class="search-empty">Aucune publication trouvée.</div>';
+                }
+                box.innerHTML = html;
+            } catch (e) {
+                box.innerHTML = '<div class="search-empty">Erreur de recherche.</div>';
+            }
+        }
+
+        function openUserProfile(userId) {
+            viewedProfileId = userId;
+            showPage('profile');
         }
 
         // ========== MODAL ==========
@@ -5657,6 +6126,14 @@
                         <div id="cardPreview" style="margin:.8rem 0;"></div>
                         <button class="btn-submit" onclick="saveOtakuCard()" style="width:100%;padding:.8rem;"><i class="fas fa-save"></i> Enregistrer la carte</button>
                     </div>`;
+            } else if (type === 'story') {
+                html = `
+                    <div class="modal-header"><h2><i class="fas fa-camera" style="color:var(--neon-pink);"></i> Nouvelle story</h2><button class="modal-close" onclick="closeModal()">&times;</button></div>
+                    <div class="modal-body">
+                        <div class="form-group"><label>Photo de la story</label><input id="storyImageInput" type="file" accept="image/*" onchange="previewStoryImage(event)"><div id="storyPreview" style="display:none;margin-top:.6rem;"><img id="storyPreviewImg" alt="" style="max-width:100%;max-height:240px;border-radius:12px;display:block;margin:0 auto;"></div></div>
+                        <div class="form-group"><label>Texte (optionnel)</label><input id="storyCaption" maxlength="200" placeholder="Dis quelque chose..."></div>
+                        <button class="btn-submit" onclick="publishStory()" style="width:100%;padding:.8rem;"><i class="fas fa-paper-plane"></i> Publier ma story</button>
+                    </div>`;
             } else if (type === 'editProfile') {
                 html = `
                     <div class="modal-header"><h2><i class="fas fa-edit" style="color:var(--neon-blue);"></i> Modifier Profil</h2><button class="modal-close" onclick="closeModal()">&times;</button></div>
@@ -5669,7 +6146,7 @@
             }
             content.innerHTML = html;
             if (type === 'otakuCard') loadOtakuCardForm();
-            if (type === 'otakuCard' || type === 'login' || type === 'register' || type === 'video' || type === 'editProfile') {
+            if (type === 'otakuCard' || type === 'login' || type === 'register' || type === 'video' || type === 'editProfile' || type === 'story') {
                 content.scrollTop = 0;
                 fitOtakuCards();
             }
@@ -5691,7 +6168,11 @@
             document.getElementById('navLinks').classList.remove('open');
             window.scrollTo({ top: 0, behavior: 'smooth' });
 
-            if (page === 'feed') loadFeed();
+            updateBottomNav(page);
+            if (page === 'feed') { loadFeed(); loadStories(); }
+            if (page === 'search') {
+                setTimeout(() => { const inp = document.getElementById('globalSearchInput'); if (inp) inp.focus(); }, 120);
+            }
             if (page === 'profile') loadProfileOtakuCard();
             if (page === 'videos') loadFeed('video');
             if (page === 'shop') {
@@ -5727,7 +6208,10 @@
                 loadAdminRooms();
                 switchAdminTab('users');
             }
-            if (page === 'profile' && currentUser) viewProfile(currentUser.id);
+            if (page === 'profile') {
+                const targetId = viewedProfileId || (currentUser && currentUser.id);
+                if (targetId) viewProfile(targetId);
+            }
             if (page === 'music') loadMusic('all');
             if (page === 'notifications') loadNotifications();
             if (page === 'favorites') loadFavoritesPage();
@@ -7203,7 +7687,8 @@
 
         // ========== PROFILE ==========
         async function showProfile() {
-            if (!currentUser) return openModal('login');
+            if (!currentUser) return showAuthGate('login');
+            viewedProfileId = currentUser.id;
             showPage('profile');
         }
 
@@ -7266,11 +7751,11 @@
 
         // Fermer la modale avec Échap
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') closeModal();
+            if (e.key === 'Escape') { closeModal(); closeStoryViewer(); }
         });
     </script>
     <!-- CyberDev IA panel -->
-    <button id="cyberdevFab" onclick="toggleCyberdevPanel()" style="position:fixed;bottom:1.2rem;right:1.2rem;z-index:9999;width:56px;height:56px;border-radius:50%;border:none;background:linear-gradient(135deg,#00e5ff,#7c4dff);color:#fff;font-size:1.4rem;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35);">🤖</button>
+    <button id="cyberdevFab" onclick="toggleCyberdevPanel()" style="position:fixed;bottom:6.5rem;right:1.2rem;z-index:9999;width:56px;height:56px;border-radius:50%;border:none;background:linear-gradient(135deg,#00e5ff,#7c4dff);color:#fff;font-size:1.4rem;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35);">🤖</button>
     <div id="cyberdevPanel" style="display:none;position:fixed;bottom:5.5rem;right:1.2rem;z-index:9999;width:min(380px,92vw);height:min(520px,70vh);background:#0b0f19;border:1px solid rgba(255,255,255,.12);border-radius:16px;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.45);">
         <div style="display:flex;justify-content:space-between;align-items:center;padding:.6rem .9rem;background:rgba(255,255,255,.06);color:#fff;font-size:.9rem;">
             <span>CyberDev IA</span>
