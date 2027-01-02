@@ -1027,12 +1027,16 @@ app.get('/api/cards/me', auth, (req, res) => {
 app.post('/api/cards', auth, (req, res) => {
     const { template, display_name, avatar, favorite_anime, bio, quote, power, speed, skill, level } = req.body;
     const user = db.prepare('SELECT level, xp, role FROM users WHERE id = ?').get(req.user.id);
-    const lvl = level || (user ? user.level : 1);
     const isAdmin = user && user.role === 'admin';
+    const userLevel = (user && user.level) || 1;
+    const askedLevel = parseInt(level, 10);
+    const lvl = isAdmin ? (Number.isFinite(askedLevel) && askedLevel > 0 ? askedLevel : userLevel) : userLevel;
     let p = power || 0, s = speed || 0, sk = skill || 0;
     if (!isAdmin) {
         const cs = computeCardStats(req.user.id);
         p = cs.power; s = cs.speed; sk = cs.skill;
+    } else {
+        p = Math.max(0, parseInt(p, 10) || 0); s = Math.max(0, parseInt(s, 10) || 0); sk = Math.max(0, parseInt(sk, 10) || 0);
     }
     const existing = db.prepare('SELECT user_id FROM otaku_cards WHERE user_id = ?').get(req.user.id);
     if (existing) {
