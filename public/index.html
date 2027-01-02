@@ -5199,22 +5199,22 @@
                 <div style="position:relative;z-index:2;display:flex;flex-direction:column;height:100%;justify-content:space-between;">
                     <div style="display:flex;justify-content:space-between;align-items:center;">
                         <div style="font-size:1rem;font-weight:700;letter-spacing:.12em;">NEO OTAKUS</div>
-                        <div style="width:52px;height:52px;border-radius:50%;border:2px solid ${accent};display:flex;align-items:center;justify-content:center;font-size:.55rem;color:${accent};font-weight:700;text-align:center;line-height:1.1;background:${accent}14;">${an ? escHtml(an.kanji) : 'NEO<br>OTAKU<br>SEAL'}</div>
+                        <div style="width:44px;height:44px;border-radius:50%;border:2px solid ${accent};display:flex;align-items:center;justify-content:center;font-size:.55rem;color:${accent};font-weight:700;text-align:center;line-height:1.1;background:${accent}14;">${an ? escHtml(an.kanji) : 'NEO<br>OTAKU<br>SEAL'}</div>
                     </div>
-                    <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.4rem;">
-                        ${an ? `${an.img ? `<img src="${an.img}" alt="" style="width:46px;height:46px;border-radius:8px;object-fit:cover;object-position:center top;border:1px solid ${accent};opacity:.95;">` : `<div style="width:46px;height:46px;border-radius:8px;border:1px solid ${accent};display:flex;align-items:center;justify-content:center;font-size:1.3rem;color:${accent};background:${accent}1f;font-family:'Noto Sans JP',sans-serif;">${escHtml(an.kanji)}</div>`}<div style="min-width:0;"><div style="font-size:.55rem;letter-spacing:.18em;color:${accent};">ANIME FAVORI</div><div style="font-size:.95rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px;">${escHtml(an.name)}</div></div>` : `<div style="font-size:.7rem;opacity:.6;">Aucun anime favori renseigné</div>`}
+                    <div style="display:flex;align-items:center;gap:.5rem;">
+                        ${an ? `${an.img ? `<img src="${an.img}" alt="" style="width:40px;height:40px;border-radius:8px;object-fit:cover;object-position:center top;border:1px solid ${accent};opacity:.95;">` : `<div style="width:40px;height:40px;border-radius:8px;border:1px solid ${accent};display:flex;align-items:center;justify-content:center;font-size:1.2rem;color:${accent};background:${accent}1f;font-family:'Noto Sans JP',sans-serif;">${escHtml(an.kanji)}</div>`}<div style="min-width:0;"><div style="font-size:.55rem;letter-spacing:.18em;color:${accent};">ANIME FAVORI</div><div style="font-size:.9rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px;">${escHtml(an.name)}</div></div>` : `<div style="font-size:.7rem;opacity:.6;">Aucun anime favori renseigné</div>`}
                     </div>
-                    <div style="font-size:.72rem;line-height:1.5;">
-                        <div><b>Nom:</b> ${name}</div>
+                    <div style="font-size:.68rem;line-height:1.35;display:grid;grid-template-columns:1.35fr 1fr;gap:0 .4rem;">
+                        <div style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><b>Nom:</b> ${name}</div>
                         <div><b>Niveau:</b> ${lvl}</div>
-                        <div><b>Anime:</b> ${anime || '-'}</div>
+                        <div style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><b>Anime:</b> ${anime || '-'}</div>
                         <div><b>ID:</b> #${lvl.toString().padStart(3,'0')}</div>
                     </div>
                     <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:.5rem;">
-                        <div style="font-size:.62rem;opacity:.7;max-width:180px;">Carte officielle Neo Otakus. Conserve-la précieusement.</div>
-                        <div style="text-align:right;">
-                            <div style="font-size:.58rem;opacity:.6;">Signature</div>
-                            <div style="border-bottom:1px solid rgba(255,255,255,.4);width:90px;height:16px;font-family:cursive;font-size:.75rem;color:${accent};line-height:16px;">Neo Otaku</div>
+                        <div style="font-size:.58rem;opacity:.7;max-width:175px;line-height:1.25;">Carte officielle Neo Otakus. Conserve-la précieusement.</div>
+                        <div style="text-align:right;flex-shrink:0;">
+                            <div style="font-size:.55rem;opacity:.6;">Signature</div>
+                            <div style="border-bottom:1px solid rgba(255,255,255,.4);width:84px;height:15px;font-family:cursive;font-size:.72rem;color:${accent};line-height:15px;">Neo Otaku</div>
                         </div>
                     </div>
                 </div>
